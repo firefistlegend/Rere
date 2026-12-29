@@ -1,8 +1,8 @@
 # Rere
 
-App họp cho máy tính, giữ mọi câu hỏi và vấn đề trước mắt cho đến khi có câu trả lời được chốt, có next step, hoặc được ghi rõ là chưa giải quyết. Bấm Kết thúc là có bản nháp recap.
+App họp cho máy tính: ghi âm, chép lời tiếng Việt, và giữ mọi câu hỏi và vấn đề trước mắt cho đến khi có câu trả lời được chốt, có next step, hoặc được ghi rõ là chưa giải quyết. Bấm Kết thúc là có bản nháp recap.
 
-Miễn phí hoàn toàn: không cần tài khoản, không có máy chủ, không gọi AI trả phí. AI xếp ghi chú là model mã nguồn mở chạy ngay trên máy.
+Miễn phí hoàn toàn: không cần tài khoản, không có máy chủ, không gọi AI trả phí. Bộ chép lời và AI xếp ghi chú đều là model mã nguồn mở chạy ngay trên máy.
 
 ![Màn hình trong buổi họp](docs/man-hinh-hop.png)
 
@@ -21,9 +21,17 @@ Miễn phí hoàn toàn: không cần tài khoản, không có máy chủ, khôn
 - App nhắc mục chưa xử lý khi chuyển topic, khi quá giờ topic, khi còn 10 phút và khi kết thúc.
 - Thanh nổi nằm trên slide toàn màn hình, vẫn gõ và mở tài liệu được. Phím tắt: `Ctrl/Cmd + Shift + Space`.
 
+**Ghi âm**
+- Bấm **Ghi âm** trong buổi họp để thu micro, hoặc thu cả âm thanh của máy khi họp online (Zoom, Teams, Meet). Lần đầu app nhắc xin phép mọi người.
+- Đã có file ghi âm từ điện thoại thì bấm **Mở file ghi âm** ở màn hình chính, hoặc thêm vào cuộc họp có sẵn.
+- App chép lời tiếng Việt ngay trong lúc ghi, không gửi âm thanh đi đâu.
+- **Nghe thấy, chưa ghi**: app liệt kê các quyết định, câu hỏi, vấn đề và việc được giao đã nói ra mà chưa có trong ghi chú. Nghe lại đúng đoạn đó, rồi bấm Ghi vào hoặc Bỏ. App không tự ghi và không tự chốt.
+
 **Sau buổi họp**
 - Recap sửa được từng dòng, copy vào chat hoặc email, lưu Word hoặc PDF.
 - Tạo buổi tiếp theo với mọi mục chưa chốt và next step chưa xong.
+
+![Đối chiếu lời thoại với ghi chú](docs/man-hinh-ghi-am.png)
 
 ### Ký hiệu gõ tắt
 
@@ -42,6 +50,15 @@ Bộ cài chưa được ký bằng chứng thư trả phí nên máy sẽ cản
 
 - **Windows**: ở màn hình "Windows protected your PC", bấm **More info** rồi **Run anyway**.
 - **macOS**: mở app một lần cho máy báo chặn, vào **System Settings > Privacy & Security**, bấm **Open Anyway**. Khi máy hỏi quyền dùng Keychain, chọn **Always Allow**: đó là nơi giữ khóa mã hóa dữ liệu. Sau mỗi lần cập nhật, máy có thể hỏi lại.
+
+## Ghi âm và chép lời: giới hạn cần biết
+
+- **Lời thoại có lỗi.** Trên 80 câu mẫu, bộ chép lời sai khoảng 11% số chữ khi nói gần micro và khoảng 25% khi giả lập người ngồi xa trong phòng ồn. Mẫu là giọng đọc, không phải họp thật; nói chen nhau hoặc lẫn tiếng Anh có thể sai nhiều hơn. Luôn nghe lại trước khi ghi một con số hay một cái tên.
+- **Không biết ai đang nói.** App chỉ nhận ra người khi tên họ được nói trong câu.
+- **"Nghe thấy, chưa ghi" dựa vào quy tắc**, bắt các cách nói quen như "chốt là", "gửi trước thứ sáu", "đang thiếu". Ý nói vòng vo có thể bị bỏ sót; toàn bộ lời thoại vẫn xem lại được.
+- **Thu âm thanh của máy** mới được thử trên Linux, chưa được thử trên Windows và macOS. macOS cần bản 14.2 trở lên và sẽ hỏi quyền. Hãy ghi thử một phút trước buổi họp quan trọng.
+- Mỗi giờ ghi tốn khoảng 115 MB. App chưa tự xóa bản ghi cũ; xóa từng bản ở mục Ghi âm của cuộc họp, vẫn giữ được lời thoại.
+- App bị tắt đột ngột thì phần đã ghi vẫn còn, mở lại là app chép lời nốt.
 
 ## AI trên máy
 
@@ -63,12 +80,13 @@ App gợi ý Gemma 4 E4B cho máy 16 GB và Gemma 4 E2B cho máy 8 GB. Máy dư�
 ## Dữ liệu nằm ở đâu
 
 - Mọi thứ nằm trên máy. App chỉ dùng mạng khi bạn bấm tải model.
-- Ghi chú và recap được mã hóa trên đĩa, khóa do Keychain (macOS) hoặc DPAPI (Windows) giữ. File đính kèm được sao vào kho của app và **không** mã hóa.
+- Ghi chú và recap được mã hóa trên đĩa, khóa do Keychain (macOS) hoặc DPAPI (Windows) giữ. File đính kèm và âm thanh nằm trong kho của app và **không** mã hóa. Xóa cuộc họp là xóa luôn âm thanh.
 - Khóa gắn với tài khoản trên máy đó. Cài lại hệ điều hành là mất khóa, nên hãy dùng **Cài đặt > Sao lưu ra thư mục** trước. App nhắc khi có cuộc họp quá một tuần chưa được sao lưu. Bản sao lưu không mã hóa.
 
 ## Chưa có
 
-- App điện thoại (ghi âm, rút ý chính) và đồng bộ với máy tính thuộc giai đoạn sau.
+- App điện thoại và đồng bộ với máy tính thuộc giai đoạn sau. Trong lúc chờ, ghi bằng app ghi âm có sẵn của điện thoại rồi mở file trên máy tính.
+- Phân biệt giọng từng người.
 - App chưa tự cập nhật; bản mới cần tải và cài lại.
 
 ## Dành cho người phát triển
@@ -85,13 +103,15 @@ npm run dev
 | `npm test` | Kiểm thử phần lõi, AI và kho dữ liệu |
 | `npm run typecheck` | Kiểm tra kiểu |
 | `npm run build && npm run test:app` | Chạy app thật qua một cuộc họp trọn vẹn |
+| `npm run build && npm run test:ghi-am` | Ghi âm bằng micro giả, chép lời, đối chiếu, khôi phục khi app bị tắt |
+| `npm run build && npm run test:tieng-may` | Thu tiếng phát ra loa của máy, cần máy có thiết bị âm thanh |
 | `npm run build && npm run test:ai` | Như trên với AI thật, tải 3,1 GB |
 | `npm run dist` | Đóng gói cho hệ điều hành đang dùng |
 
 | Thư mục | Nội dung |
 |---|---|
 | `packages/core` | Dữ liệu cuộc họp, trạng thái mục, quy tắc nhắc, recap. Không phụ thuộc giao diện |
-| `packages/ai` | Xếp dòng bằng quy tắc và model, tải model |
+| `packages/ai` | Xếp dòng bằng quy tắc và model, tải model, tìm ý nghe thấy mà chưa ghi |
 | `apps/desktop` | App Electron cho Windows và macOS |
 | `evals` | Bộ câu mẫu và công cụ đo AI |
 

@@ -1,9 +1,9 @@
 import { boardOf, get, list, meetingOf, timingOf } from '@rere/core';
 import { useEffect, useRef, useState } from 'react';
 import { documentsOf, openDocument } from './docs.tsx';
-import { clip } from './format.ts';
+import { clip, clockText } from './format.ts';
 import { NoteInput, TimeLeft } from './live.tsx';
-import { api, useDoc, useNow } from './state.ts';
+import { api, useDoc, useNow, useRecordStatus } from './state.ts';
 import { Button, Icon, IconButton, Toasts } from './ui.tsx';
 
 type Panel = 'mo' | 'tai-lieu' | null;
@@ -12,6 +12,7 @@ type Panel = 'mo' | 'tai-lieu' | null;
 export function Bar({ id }: { id: string }) {
   const { doc, edit } = useDoc(id);
   const now = useNow(1000);
+  const live = useRecordStatus()?.live;
   const [panel, setPanel] = useState<Panel>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -36,6 +37,7 @@ export function Bar({ id }: { id: string }) {
   const timing = timingOf(doc, now);
   const topic = get(doc, 'topic', meeting.currentTopicId);
   const documents = documentsOf(doc, meeting.currentTopicId);
+  const recording = live?.meetingId === doc.id ? get(doc, 'recording', live.id) : null;
   const focused = board.open.find((view) => view.item.id === focusId) ?? null;
   const last = list(doc, 'note').reduce<{ text: string; at: string; status: string } | null>((max, note) => (!max || note.at > max.at ? note : max), null);
   const toggle = (next: Panel) => setPanel(panel === next ? null : next);
@@ -56,6 +58,12 @@ export function Bar({ id }: { id: string }) {
           <Button small aria-expanded={panel === 'tai-lieu'} onClick={() => toggle('tai-lieu')}>
             {documents.length} tài liệu
           </Button>
+        )}
+        {recording && (
+          <button type="button" className="noi-ghi" title="Bấm để dừng ghi âm" aria-label="Đang ghi âm, bấm để dừng" onClick={() => void api.recordStop()}>
+            <span className="cham" aria-hidden="true" />
+            {clockText(Math.max(0, now - recording.startedAt))}
+          </button>
         )}
         <span className="nhat">{last ? `Vừa ghi: ${clip(last.text, 44)}` : (topic?.title ?? 'Phát sinh')}</span>
       </div>

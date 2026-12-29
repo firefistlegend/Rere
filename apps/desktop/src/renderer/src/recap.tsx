@@ -1,6 +1,7 @@
 import type { CarryRow, MeetingDoc, RecapLine } from '@rere/core';
 import { boardOf, buildRecap, byAt, carryRows, copyPlan, list, meetingOf, nextMeeting, setMeeting } from '@rere/core';
 import { useState } from 'react';
+import { HeardList, RecordingBox } from './record.tsx';
 import { NextStepLine } from './step.tsx';
 import type { Edit } from './state.ts';
 import { api, attempt, commit, theClock, toast } from './state.ts';
@@ -81,6 +82,7 @@ export function RecapView(props: { doc: MeetingDoc; edit: Edit; onBack: () => vo
         </article>
 
         <aside className="recap-ben">
+          <HeardList doc={doc} edit={edit} />
           <section className="khung">
             <h2>Next step</h2>
             {steps.length === 0 && <p className="nhat">Buổi này không giao việc nào.</p>}
@@ -88,6 +90,7 @@ export function RecapView(props: { doc: MeetingDoc; edit: Edit; onBack: () => vo
               <NextStepLine key={step.id} doc={doc} edit={edit} step={step} />
             ))}
           </section>
+          <RecordingBox doc={doc} edit={edit} />
           <section className="khung">
             <h2>Buổi tiếp theo</h2>
             <p>Mục chưa chốt và next step chưa xong được đưa sang buổi sau.</p>

@@ -9,6 +9,8 @@ import { CloseDialog, ReopenDialog, StepDialog, UnresolvedDialog } from './dialo
 import { DocumentList } from './docs.tsx';
 import { clip, clockText, HANDLING_LABEL, minutesLeft, STATUS_LABEL } from './format.ts';
 import { NoteRow } from './notes.tsx';
+import { LivePanel, RecordControl } from './record.tsx';
+import { stopRecording, useRecorder } from './recorder.ts';
 import { NextStepLine } from './step.tsx';
 import type { Edit } from './state.ts';
 import { api, attempt, toast, useAi, useNow } from './state.ts';
@@ -85,6 +87,7 @@ export function Live({ doc, edit, onBack, onSettings }: { doc: MeetingDoc; edit:
         <span className={`dau-so${board.open.length ? ' con' : ''}`}>
           <strong>{board.open.length}</strong> mục mở
         </span>
+        <RecordControl doc={doc} edit={edit} />
         <Button onClick={() => void attempt(api.showBar(doc.id))} title="Thanh nhỏ nằm trên slide đang trình chiếu">
           Thanh nổi
         </Button>
@@ -189,6 +192,7 @@ export function Live({ doc, edit, onBack, onSettings }: { doc: MeetingDoc; edit:
               </ul>
             </section>
           )}
+          <LivePanel doc={doc} edit={edit} />
           {list(doc, 'attachment').length > 0 && (
             <section>
               <h2>Tài liệu</h2>
@@ -412,7 +416,9 @@ function EndDialog(props: { doc: MeetingDoc; edit: Edit; board: Board; ask: Ask;
   const { doc, edit, board, ask, unsorted, onClose } = props;
   const must = itemsToRemind(board, 'ket_thuc');
   const handled = board.open.filter((view) => view.handling);
-  const finish = () => {
+  const recording = useRecorder().meetingId === doc.id;
+  const finish = async () => {
+    if (recording) await attempt(stopRecording());
     void api.hideBar();
     edit((ed) => endMeeting(ed, Date.now()));
   };
@@ -450,7 +456,8 @@ function EndDialog(props: { doc: MeetingDoc; edit: Edit; board: Board; ask: Ask;
       {must.length === 0 && board.open.length === 0 && board.untouched.length === 0 && <p>Mọi mục của “{meetingOf(doc).title}” đã chốt.</p>}
       <footer>
         <Button onClick={onClose}>Họp tiếp</Button>
-        <Button look="chinh" disabled={must.length > 0} onClick={finish}>
+        {recording && <p>Kết thúc thì app cũng dừng ghi âm.</p>}
+        <Button look="chinh" disabled={must.length > 0} onClick={() => void finish()}>
           Kết thúc và xem recap
         </Button>
       </footer>

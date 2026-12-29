@@ -52,6 +52,10 @@ jobs:
         run: npm run test:app
         env:
           REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
+      - name: Chạy thử ghi âm và chép lời trên bản đã đóng gói
+        run: npm run test:ghi-am
+        env:
+          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
       - name: Bộ cài
         uses: actions/upload-artifact@v7
         with:

@@ -1,4 +1,4 @@
-import type { Change, MeetingDoc } from '@rere/core';
+import type { Change, MeetingDoc, Recording } from '@rere/core';
 
 /** Một dòng trong danh sách cuộc họp. */
 export interface MeetingSummary {
@@ -51,6 +51,20 @@ export interface BackupResult {
   meetings: number;
 }
 
+export type NewRecording = Pick<Recording, 'source' | 'title' | 'startedAt'>;
+
+export interface RecordStatus {
+  /** Bản ghi trực tiếp đang chạy, nếu có. Mỗi lúc chỉ có một. */
+  live: { id: string; meetingId: string } | null;
+  engine: 'off' | 'loading' | 'ready' | 'error';
+  message: string | null;
+  /** Đã nghe tới mili giây thứ mấy, theo mã bản ghi. Chỉ có với bản ghi đang chép lời. */
+  heardMs: Record<string, number>;
+}
+
+/** Địa chỉ để phát một bản ghi trong app. */
+export const audioUrl = (meetingId: string, recordingId: string) => `rere-am://nghe/${meetingId}/${recordingId}`;
+
 /** Mọi lời gọi từ màn hình xuống phần nền của app. Màn hình không chạm trực tiếp vào ổ đĩa hay mạng. */
 export interface RereApi {
   boot(): Promise<{ device: string; platform: string }>;
@@ -72,6 +86,16 @@ export interface RereApi {
   aiUse(modelId: string | null): Promise<void>;
   aiPause(): Promise<void>;
   aiPickFile(): Promise<void>;
+  recordStatus(): Promise<RecordStatus>;
+  /** Xin quyền dùng micro của hệ điều hành. Trả về câu báo lỗi khi không được. */
+  recordAllow(): Promise<string | null>;
+  recordBegin(meetingId: string, fields: NewRecording): Promise<string>;
+  /** Ghi tiếp một mẩu PCM 16 kHz, một kênh, 16 bit. */
+  recordWrite(id: string, chunk: Uint8Array): Promise<void>;
+  recordEnd(id: string): Promise<void>;
+  /** Nhờ cửa sổ chính dừng ghi, dùng cho thanh nổi. */
+  recordStop(): Promise<void>;
+  removeRecording(meetingId: string, id: string, withText: boolean): Promise<void>;
   backup(): Promise<BackupResult | null>;
   /** Lần sao lưu gần nhất, hoặc null nếu chưa bao giờ. */
   backupAt(): Promise<number | null>;
@@ -79,5 +103,7 @@ export interface RereApi {
   onChanges(listener: (changes: Change[]) => void): () => void;
   onListChanged(listener: () => void): () => void;
   onAiStatus(listener: (status: AiStatus) => void): () => void;
+  onRecordStatus(listener: (status: RecordStatus) => void): () => void;
+  onRecordStop(listener: () => void): () => void;
   onFocusInput(listener: () => void): () => void;
 }

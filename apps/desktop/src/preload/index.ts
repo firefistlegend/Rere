@@ -12,7 +12,8 @@ const listen = (channel: string) => (listener: (payload: never) => void) => {
 
 const names = [
   'boot', 'listMeetings', 'openDoc', 'commit', 'deleteMeeting', 'pickFiles', 'copyFiles', 'openAttachment', 'brokenAttachments',
-  'copyRecap', 'exportRecap', 'showBar', 'hideBar', 'resizeBar', 'aiStatus', 'aiUse', 'aiPause', 'aiPickFile', 'backup', 'backupAt', 'restore',
+  'copyRecap', 'exportRecap', 'showBar', 'hideBar', 'resizeBar', 'aiStatus', 'aiUse', 'aiPause', 'aiPickFile', 'recordStatus', 'recordAllow', 'recordBegin',
+  'recordWrite', 'recordEnd', 'recordStop', 'removeRecording', 'backup', 'backupAt', 'restore',
 ] as const;
 
 contextBridge.exposeInMainWorld('rere', {
@@ -22,5 +23,7 @@ contextBridge.exposeInMainWorld('rere', {
   onChanges: listen('changes'),
   onListChanged: listen('list-changed'),
   onAiStatus: listen('ai-status'),
+  onRecordStatus: listen('record-status'),
+  onRecordStop: listen('record-stop'),
   onFocusInput: listen('focus-input'),
 } as unknown as RereApi);

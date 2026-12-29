@@ -1,7 +1,7 @@
 import type { Change, MeetingDoc } from '@rere/core';
 import { applyChanges, Clock, Editor, get } from '@rere/core';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { AiStatus, MeetingSummary } from '../../shared/api.ts';
+import type { AiStatus, MeetingSummary, RecordStatus } from '../../shared/api.ts';
 
 export const api = window.rere;
 
@@ -111,6 +111,15 @@ export function useAi(): AiStatus | null {
   useEffect(() => {
     void api.aiStatus().then(setStatus);
     return api.onAiStatus(setStatus);
+  }, []);
+  return status;
+}
+
+export function useRecordStatus(): RecordStatus | null {
+  const [status, setStatus] = useState<RecordStatus | null>(null);
+  useEffect(() => {
+    void api.recordStatus().then(setStatus);
+    return api.onRecordStatus(setStatus);
   }, []);
   return status;
 }

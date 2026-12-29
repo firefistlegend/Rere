@@ -107,6 +107,10 @@ describe('Ký hiệu tắt', () => {
 
   it('đọc người phụ trách đứng đầu câu khi dòng không có ký hiệu', () => {
     expect(readTask('Minh sẽ gửi báo giá trước thứ 6', people, TODAY)).toEqual({ text: 'gửi báo giá', ownerId: 'Minh', due: '2027-01-08' });
+    expect(readTask('anh Minh gửi báo giá trước thứ sáu', people, TODAY)).toEqual({ text: 'gửi báo giá', ownerId: 'Minh', due: '2027-01-08' });
+    const called = [...people, { id: 'Anh', name: 'Anh', order: 9 }];
+    expect(readTask('Anh Minh gửi báo giá', called, TODAY).ownerId).toBe('Minh');
+    expect(readTask('Anh gửi báo giá', called, TODAY).ownerId).toBe('Anh');
   });
 
   it('so khớp bỏ dấu và bỏ từ đệm', () => {

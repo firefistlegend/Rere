@@ -35,6 +35,11 @@ export class FileStore {
     return added;
   }
 
+  /** Tạo sẵn thư mục của cuộc họp để ghi âm vào. */
+  async prepare(meetingId: string): Promise<void> {
+    await mkdir(this.folder(meetingId), { recursive: true });
+  }
+
   async readable(meetingId: string, fileKey: string): Promise<boolean> {
     return access(this.path(meetingId, fileKey), constants.R_OK).then(
       () => true,

@@ -35,6 +35,8 @@ export interface Meeting extends Base {
   topicSince: number | null;
   tenMinuteReminderAt: number | null;
   recapNote: string;
+  /** Lúc người dùng xác nhận mọi người đã đồng ý cho ghi âm. */
+  recordConsentAt?: number | null;
 }
 
 export interface Person extends Base {
@@ -111,6 +113,8 @@ export interface Note extends Base {
   itemId: string | null;
   /** Mục đang được chọn lúc gõ, dùng làm gợi ý khi phân loại. */
   focusItemId: string | null;
+  /** Câu trong bản ghi âm mà dòng này được nhận từ đó. */
+  segmentId?: string | null;
 }
 
 export interface Attachment extends Base {
@@ -129,6 +133,35 @@ export interface RecapEdit extends Base {
   text: string;
 }
 
+/**
+ * Một lượt ghi âm, hoặc một file âm thanh được đưa vào. Dừng rồi ghi tiếp là một lượt mới,
+ * nên giờ trong lượt luôn khớp với giờ thật.
+ */
+export interface Recording extends Base {
+  source: 'mic' | 'mic_may' | 'file';
+  title: string;
+  /** Giờ thật của điểm đầu bản ghi. Với file đưa vào thì chỉ là ước lượng. */
+  startedAt: number;
+  /** null khi đang ghi. */
+  durationMs: number | null;
+  /** Tên file trong kho của app; null khi âm thanh đã bị xóa, chỉ còn chữ. */
+  fileKey: string | null;
+  /** Lúc chép lời xong toàn bộ. */
+  heardAt: number | null;
+}
+
+/** Một câu nghe được trong bản ghi. */
+export interface Segment extends Base {
+  recordingId: string;
+  startMs: number;
+  endMs: number;
+  text: string;
+  /** Topic đang bàn lúc câu này được nói. */
+  topicId: string | null;
+  /** Người dùng đã nhận câu này vào ghi chú, hoặc đã bỏ qua. */
+  review: 'nhan' | 'bo' | null;
+}
+
 export interface Tables {
   meeting: Meeting;
   person: Person;
@@ -140,6 +173,8 @@ export interface Tables {
   note: Note;
   attachment: Attachment;
   recapEdit: RecapEdit;
+  recording: Recording;
+  segment: Segment;
 }
 
 export type EntityName = keyof Tables;
@@ -155,4 +190,6 @@ export const ENTITY_NAMES: readonly EntityName[] = [
   'note',
   'attachment',
   'recapEdit',
+  'recording',
+  'segment',
 ];

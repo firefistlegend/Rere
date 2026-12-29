@@ -12,11 +12,11 @@ export const data = join(temp, 'data');
 export const failures: string[] = [];
 mkdirSync(shots, { recursive: true });
 
-export async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
+export async function launch(...switches: string[]): Promise<{ app: ElectronApplication; page: Page }> {
   const packaged = process.env.REREAPP;
   const app = await _electron.launch({
     executablePath: packaged ?? (createRequire(import.meta.url)('electron') as unknown as string),
-    args: [...(process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : []), ...(packaged ? [] : [root])],
+    args: [...(process.platform === 'linux' ? ['--no-sandbox', '--password-store=basic'] : []), ...switches, ...(packaged ? [] : [root])],
     env: { ...(process.env as Record<string, string>), REREDATA: data },
   });
   const page = await app.firstWindow();

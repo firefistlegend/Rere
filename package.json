@@ -15,6 +15,8 @@
     "build": "npm run build -w @rere/desktop",
     "dist": "npm run dist -w @rere/desktop",
     "test:app": "npm run test:app -w @rere/desktop",
+    "test:ghi-am": "npm run test:ghi-am -w @rere/desktop",
+    "test:tieng-may": "npm run test:tieng-may -w @rere/desktop",
     "test:ai": "npm run test:ai -w @rere/desktop",
     "eval": "npm run eval -w @rere/evals --"
   },

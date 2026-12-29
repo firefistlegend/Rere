@@ -24,6 +24,15 @@ asarUnpack:
   - node_modules/@node-llama-cpp/**
   - node_modules/node-llama-cpp/**
   - node_modules/better-sqlite3-multiple-ciphers/**
+  - node_modules/sherpa-onnx-*/**
+# Bộ chép lời tiếng Việt, do scripts/chep-loi.ts tải về trước khi đóng gói.
+extraResources:
+  - from: tai-nguyen/chep-loi
+    to: chep-loi
+  - from: giay-phep
+    to: giay-phep
+  - from: ../../THIRD-PARTY.md
+    to: giay-phep/THIRD-PARTY.md
 artifactName: Rere-${version}-${os}-${arch}.${ext}
 win:
   target: nsis
@@ -37,5 +46,8 @@ mac:
   # Không có tài khoản Apple Developer trả phí: ký tạm để máy Apple Silicon chịu chạy app.
   identity: '-'
   hardenedRuntime: false
+  extendInfo:
+    NSMicrophoneUsageDescription: Rere ghi âm cuộc họp khi bạn bấm Ghi âm. Âm thanh chỉ nằm trên máy này.
+    NSAudioCaptureUsageDescription: Rere thu tiếng của cuộc họp online khi bạn chọn ghi cả âm thanh của máy. Âm thanh chỉ nằm trên máy này.
 linux:
   target: dir

@@ -1,7 +1,7 @@
 import type { MeetingDoc } from './doc.ts';
 import { byAt, byOrder, get, list, meetingOf } from './doc.ts';
 import { dueLabel } from './dates.ts';
-import type { NextStep } from './model.ts';
+import type { NextStep, Note, NoteKind } from './model.ts';
 import type { ItemView } from './status.ts';
 import { boardOf, remarksOf } from './status.ts';
 
@@ -14,7 +14,7 @@ export interface RecapLine {
 }
 
 export interface RecapSection {
-  key: 'da_chot' | 'co_next_step' | 'chua_giai_quyet' | 'chua_xu_ly' | 'next_step' | 'topic_chua_ban' | 'ghi_chu';
+  key: 'da_chot' | 'co_next_step' | 'chua_giai_quyet' | 'chua_xu_ly' | 'next_step' | 'topic_chua_ban' | 'nghe_duoc' | 'ghi_chu';
   title: string;
   lines: RecapLine[];
 }
@@ -66,6 +66,9 @@ export function buildRecap(doc: MeetingDoc, today: Date): Recap {
   const shown = new Set(withStep.flatMap((view) => view.nextSteps.map((entry) => entry.id)));
 
   const remarks = new Set(remarksOf(doc).map((note) => note.id));
+  const loose = list(doc, 'note')
+    .filter((note) => note.status !== 'sorted' || note.kind === 'ghi_chu' || remarks.has(note.id))
+    .sort(byAt);
 
   const sections: RecapSection[] = [
     {
@@ -125,19 +128,21 @@ export function buildRecap(doc: MeetingDoc, today: Date): Recap {
       ),
     },
     {
+      key: 'nghe_duoc',
+      title: 'Ý khác từ bản ghi âm',
+      lines: loose.filter((note) => note.segmentId).map((note) => line(note.id, heardLine(note), [])),
+    },
+    {
       key: 'ghi_chu',
       title: 'Ghi chú khác',
-      lines: list(doc, 'note')
-        .filter((note) => note.status !== 'sorted' || note.kind === 'ghi_chu' || remarks.has(note.id))
-        .sort(byAt)
-        .map((note) => line(note.id, note.text, [])),
+      lines: loose.filter((note) => !note.segmentId).map((note) => line(note.id, note.text, [])),
     },
   ];
 
   const people = list(doc, 'person').sort(byOrder).map((person) => person.name);
   return {
     title: meeting.title,
-    facts: [when(meeting.startedAt, meeting.endedAt), people.length ? `Người dự: ${people.join(', ')}` : ''].filter(Boolean),
+    facts: [whenOf(doc), people.length ? `Người dự: ${people.join(', ')}` : ''].filter(Boolean),
     outcome: meeting.outcome,
     result: resultOf(board.open.length, board.untouched.length, closed.length),
     sections: sections.filter((section) => section.lines.length > 0),
@@ -149,6 +154,25 @@ function resultOf(open: number, untouched: number, closed: number): string {
   const left = [open ? `${open} mục mở` : '', untouched ? `${untouched} topic chưa bàn` : ''].filter(Boolean);
   if (left.length > 0) return `Chưa đạt, còn ${left.join(' và ')}.`;
   return closed ? `Đã chốt cả ${closed} mục.` : 'Chưa ghi nhận mục nào.';
+}
+
+const HEARD_LABEL: Partial<Record<NoteKind, string>> = { de_nghi_chot: 'Nghe là đã quyết', cau_hoi: 'Câu hỏi', van_de: 'Vấn đề', next_step: 'Việc cần làm' };
+
+/** Câu nghe được mà chưa gắn vào mục nào thì ghi rõ là nghe được, không trình bày như một mục đã chốt. */
+function heardLine(note: Note): string {
+  const label = note.kind && HEARD_LABEL[note.kind];
+  return label ? `${label}: ${note.text}` : note.text;
+}
+
+/** Cuộc họp dựng từ file ghi âm thì lấy giờ và thời lượng của file, không lấy lúc ngồi soạn lại. */
+function whenOf(doc: MeetingDoc): string {
+  const meeting = meetingOf(doc);
+  const recordings = list(doc, 'recording');
+  if (recordings.length > 0 && recordings.every((entry) => entry.source === 'file') && meeting.scheduledFor) {
+    const start = new Date(meeting.scheduledFor).getTime();
+    return when(start, start + recordings.reduce((sum, entry) => sum + (entry.durationMs ?? 0), 0));
+  }
+  return when(meeting.startedAt, meeting.endedAt);
 }
 
 function when(startedAt: number | null, endedAt: number | null): string {

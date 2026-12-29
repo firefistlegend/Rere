@@ -1,16 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import type { Change } from '@rere/core';
 import { buildRecap, Clock, get, isoDate, list, meetingOf, recapHtml, recapText } from '@rere/core';
 import type { IpcMainInvokeEvent } from 'electron';
-import { app, BrowserWindow, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, Menu, screen, session, shell } from 'electron';
+import {
+  app, BrowserWindow, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, Menu, powerSaveBlocker, protocol, screen, session, shell, systemPreferences,
+} from 'electron';
 import type { BackupResult, RereApi } from '../shared/api.ts';
 import { Ai } from './ai.ts';
 import { recapDocx, recapPdf } from './export.ts';
 import { FileStore } from './files.ts';
 import { databaseKey } from './key.ts';
+import { Recordings } from './recordings.ts';
 import { check, Store } from './store.ts';
 
 const BAR_SHORTCUT = 'CommandOrControl+Shift+Space';
@@ -21,6 +25,8 @@ if (process.env.REREDATA) app.setPath('userData', process.env.REREDATA);
 app.setName('Rere');
 // Ô chọn ngày hiện theo kiểu ngày/tháng/năm.
 app.commandLine.appendSwitch('lang', 'vi');
+// Đường riêng để phát lại bản ghi, tua được mà không phải nạp cả file.
+protocol.registerSchemesAsPrivileged([{ scheme: 'rere-am', privileges: { standard: true, secure: true, stream: true } }]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -75,6 +81,28 @@ async function main() {
     publish: (status) => broadcast('ai-status', status),
   });
 
+  const recordings = new Recordings({
+    store,
+    clock,
+    files,
+    modelDir: join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'tai-nguyen'), 'chep-loi'),
+    workerPath: join(import.meta.dirname, 'asr-worker.js'),
+    save: (changes) => save(changes),
+    publish: (status) => {
+      keepAwake(!!status.live);
+      broadcast('record-status', status);
+    },
+  });
+  /** Đang ghi âm thì máy không được tự ngủ. */
+  let awake: number | null = null;
+  const keepAwake = (on: boolean) => {
+    if (on && awake === null) awake = powerSaveBlocker.start('prevent-app-suspension');
+    else if (!on && awake !== null) {
+      powerSaveBlocker.stop(awake);
+      awake = null;
+    }
+  };
+
   const recapOf = (meetingId: string) => {
     const doc = store.load(meetingId);
     if (!doc) throw new Error('Không thấy cuộc họp');
@@ -94,6 +122,7 @@ async function main() {
     commit: async (changes) => save(changes, event.sender.id),
     deleteMeeting: async (id) => {
       if (barMeeting === id) closeBar();
+      recordings.forget(id);
       const tombstone = { id: randomUUID(), meetingId: id, entity: 'meeting', entityId: id, set: { deleted: true }, at: clock.now() } as const;
       store.erase(id, tombstone);
       await files.remove(id);
@@ -161,6 +190,17 @@ async function main() {
       });
       if (picked.filePaths[0]) await ai.use(picked.filePaths[0]);
     },
+    recordStatus: async () => recordings.status(),
+    recordAllow: async () => {
+      if (process.platform !== 'darwin') return null;
+      if (await systemPreferences.askForMediaAccess('microphone')) return null;
+      return 'macOS đang chặn Rere dùng micro. Mở Cài đặt hệ thống, mục Quyền riêng tư và bảo mật, Micro, rồi bật Rere.';
+    },
+    recordBegin: (meetingId, fields) => recordings.begin(meetingId, fields),
+    recordWrite: async (id, chunk) => recordings.write(id, chunk),
+    recordEnd: async (id) => recordings.end(id),
+    recordStop: async () => mainWindow?.webContents.send('record-stop'),
+    removeRecording: (meetingId, id, withText) => recordings.remove(meetingId, id, withText),
     backup: async () => {
       const picked = await dialog.showOpenDialog(owner(event), {
         title: 'Chọn nơi lưu bản sao, nên là ổ ngoài', buttonLabel: 'Sao lưu vào đây', properties: ['openDirectory', 'createDirectory'],
@@ -226,11 +266,23 @@ async function main() {
 
   function openMain(): void {
     mainWindow = new BrowserWindow({
-      width: 1280, height: 820, minWidth: 940, minHeight: 620, show: false, title: 'Rere', backgroundColor: '#f2f4f7', webPreferences,
+      width: 1280, height: 820, minWidth: 940, minHeight: 620, show: false, title: 'Rere', backgroundColor: '#f2f4f7',
+      // Cửa sổ này thu âm, nên vẫn phải chạy đều khi bị che hay thu nhỏ.
+      webPreferences: { ...webPreferences, backgroundThrottling: false },
+    });
+    mainWindow.on('close', (event) => {
+      if (!recordings.status().live) return;
+      const choice = dialog.showMessageBoxSync(mainWindow!, {
+        type: 'question', message: 'Đang ghi âm cuộc họp', detail: 'Đóng cửa sổ này thì việc ghi âm dừng lại. Phần đã ghi vẫn được giữ.',
+        buttons: ['Ghi tiếp', 'Dừng ghi và đóng'], defaultId: 0, cancelId: 0,
+      });
+      if (choice === 0) event.preventDefault();
     });
     mainWindow.once('ready-to-show', () => mainWindow?.show());
     mainWindow.on('closed', () => {
       mainWindow = null;
+      const { live } = recordings.status();
+      if (live) recordings.end(live.id);
       closeBar();
     });
     show(mainWindow, {});
@@ -274,7 +326,34 @@ async function main() {
       return { action: 'deny' };
     });
   });
-  session.defaultSession.setPermissionRequestHandler((_, __, decide) => decide(false));
+  // Chỉ cửa sổ chính được dùng micro và âm thanh của máy. Camera, vị trí và mọi quyền khác luôn bị từ chối.
+  session.defaultSession.setPermissionRequestHandler((contents, permission, decide, details) => {
+    const types = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
+    const sound = permission === 'display-capture' || (permission === 'media' && !types.includes('video'));
+    decide(sound && contents.id === mainWindow?.webContents.id);
+  });
+  // Thu âm thanh của máy phải đi kèm một nguồn hình. Dùng hình của chính cửa sổ này nên không đụng tới màn hình của người dùng.
+  session.defaultSession.setDisplayMediaRequestHandler((_, answer) => {
+    if (mainWindow) answer({ video: mainWindow.webContents.mainFrame, audio: 'loopback' });
+    else answer({});
+  });
+  protocol.handle('rere-am', (request) => {
+    const [, meetingId = '', id = ''] = new URL(request.url).pathname.split('/');
+    const path = files.path(meetingId, `${id}.wav`);
+    if (!existsSync(path)) return new Response(null, { status: 404 });
+    const size = statSync(path).size;
+    const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('range') ?? '');
+    const start = range ? Number(range[1]) : 0;
+    const end = range?.[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+    if (start > end) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${size}` } });
+    return new Response(Readable.toWeb(createReadStream(path, { start, end })) as ReadableStream, {
+      status: range ? 206 : 200,
+      headers: {
+        'content-type': 'audio/wav', 'accept-ranges': 'bytes', 'cache-control': 'no-store', 'content-length': String(end - start + 1),
+        ...(range ? { 'content-range': `bytes ${start}-${end}/${size}` } : {}),
+      },
+    });
+  });
   app.on('second-instance', () => {
     mainWindow?.restore();
     mainWindow?.focus();
@@ -288,12 +367,14 @@ async function main() {
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
     ai.dispose();
+    recordings.dispose();
     store.close();
   });
 
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
   openMain();
   ai.start();
+  recordings.start();
 }
 
 function safeUrl(url: string): string | null {

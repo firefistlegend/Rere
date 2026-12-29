@@ -29,6 +29,9 @@ export function inputFor(doc: MeetingDoc, noteId: string, today: Date): Classify
   if (!note) return null;
   const people = list(doc, 'person');
   const board = boardOf(doc);
+  const facts = readLine(note.text, people, today);
+  // Câu nhận từ bản ghi âm đã có loại do người dùng xác nhận, chỉ còn phải tìm mục liên quan.
+  if (note.segmentId && note.status === 'pending') facts.kind ??= note.kind;
   const item = (view: ItemView): InputItem => ({
     id: view.item.id,
     topicId: view.item.topicId,
@@ -38,7 +41,7 @@ export function inputFor(doc: MeetingDoc, noteId: string, today: Date): Classify
   });
   return {
     line: note.text,
-    facts: readLine(note.text, people, today),
+    facts,
     topics: board.topics.map(({ topic }) => ({ id: topic.id, title: topic.title })),
     items: board.all.filter((view) => view.item.noteId !== noteId).map(item),
     people,

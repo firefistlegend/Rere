@@ -1,6 +1,8 @@
 import { copyPlan, newMeeting } from '@rere/core';
 import type { MeetingSummary } from '../../shared/api.ts';
 import { clip, dayText, unsavedMeetings } from './format.ts';
+import { meetingFromFile } from './importer.ts';
+import { AudioPicker } from './record.tsx';
 import { api, attempt, backUp, commit, theClock, toast, useAi, useBackupAt, useMeetings } from './state.ts';
 import { Button, IconButton } from './ui.tsx';
 
@@ -34,6 +36,7 @@ export function Home({ onOpen, onSettings }: { onOpen: (id: string) => void; onS
         <h1>Cuộc họp</h1>
         <div className="hang">
           <IconButton name="gear" label="Cài đặt" onClick={onSettings} />
+          <AudioPicker onPick={(file) => void meetingFromFile(file).then(onOpen)}>Mở file ghi âm</AudioPicker>
           <Button look="chinh" onClick={() => void create()}>
             Cuộc họp mới
           </Button>
@@ -121,7 +124,7 @@ function Row({ row, onOpen }: { row: MeetingSummary; onOpen: () => void }) {
 function Remove({ row }: { row: MeetingSummary }) {
   const remove = async () => {
     const name = row.title || 'cuộc họp này';
-    if (!confirm(`Xóa "${name}"? Toàn bộ ghi chú, recap và file đính kèm sẽ bị xóa hẳn, không lấy lại được.`)) return;
+    if (!confirm(`Xóa "${name}"? Toàn bộ ghi chú, recap, bản ghi âm và file đính kèm sẽ bị xóa hẳn, không lấy lại được.`)) return;
     await attempt(api.deleteMeeting(row.id));
     toast(`Đã xóa "${name}"`);
   };

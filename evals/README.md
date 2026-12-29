@@ -1,6 +1,6 @@
-# Đo việc xếp dòng ghi chú
+# Đo việc xếp dòng ghi chú và chép lời
 
-Bộ đo cho biết app hiểu đúng bao nhiêu dòng gõ: đúng loại, đúng mục liên quan, đúng người.
+Bộ đo cho biết app hiểu đúng bao nhiêu dòng gõ (đúng loại, đúng mục liên quan, đúng người) và bộ chép lời nghe sai bao nhiêu chữ.
 
 ## Kết quả
 
@@ -55,6 +55,29 @@ npm run eval -- --model duong/dan/model.gguf --show
 ```
 
 `--show` in các dòng xếp sai, `--cpu` tắt GPU. App lưu model đã tải trong thư mục `models` của dữ liệu app: `%APPDATA%\Rere\models` trên Windows, `~/Library/Application Support/Rere/models` trên macOS.
+
+## Đo bộ chép lời
+
+Tỉ lệ chữ sai của VietASR Zipformer, đo qua đúng bộ cắt câu của app, trên 80 câu tiếng Việt của bộ [FLEURS](https://huggingface.co/datasets/google/fleurs) (2.494 chữ, 18 phút):
+
+| Điều kiện | Chữ sai | Tốc độ, 2 luồng CPU |
+|---|---|---|
+| Nói gần micro | 11,4% | nhanh gấp 64 lần thời gian nói |
+| Giả lập ngồi xa: thêm tiếng vọng và tiếng ồn lớn | 24,8% | nhanh gấp 67 lần |
+
+FLEURS là giọng đọc, không phải họp thật. Phần "ngồi xa" là giả lập bằng công thức, không phải thu trong phòng. Hai số này chỉ cho biết mức tốt nhất có thể chờ đợi.
+
+Đo trên bản ghi của nhóm: đặt từng cặp `hop-1.wav` (16 kHz, một kênh, 16 bit) và `hop-1.txt` (chép tay) vào `evals/private/ghi-am`, rồi chạy:
+
+```bash
+npm run chep-loi -w @rere/desktop
+```
+
+```bash
+npm run chep-loi -w @rere/evals -- evals/private/ghi-am --show
+```
+
+Lệnh đầu tải bộ chép lời 60 MB, chỉ cần chạy một lần. Đổi file từ điện thoại sang đúng khuôn: `ffmpeg -i hop.m4a -ar 16000 -ac 1 -c:a pcm_s16le hop-1.wav`.
 
 ## Đo trên ghi chú thật
 

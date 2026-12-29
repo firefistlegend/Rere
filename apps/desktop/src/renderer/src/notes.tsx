@@ -4,6 +4,7 @@ import type { MeetingDoc, Note, NoteKind } from '@rere/core';
 import { addPerson, boardOf, get, NOTE_KINDS, readLine, removeNote, sortNote, list } from '@rere/core';
 import { useState } from 'react';
 import { clip, KIND_LABEL } from './format.ts';
+import { NoteAudio } from './record.tsx';
 import type { Edit } from './state.ts';
 import { toast } from './state.ts';
 import { Button, IconButton } from './ui.tsx';
@@ -23,6 +24,7 @@ export function NoteRow({ doc, edit, note, expanded = false }: { doc: MeetingDoc
   return (
     <li className={`ghi ${note.status}`}>
       <p>{note.text}</p>
+      <NoteAudio doc={doc} note={note} />
       {!expanded && (
       <button type="button" className={`nhan loai-${unsure ? 'can' : (note.kind ?? 'cho')}`} aria-expanded={open || expanded} title="Bấm để sửa cách xếp" onClick={() => setOpen(!open)}>
         {label}

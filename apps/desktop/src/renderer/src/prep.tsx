@@ -5,6 +5,7 @@ import {
 } from '@rere/core';
 import { useEffect, useRef, useState } from 'react';
 import { DocumentEditor } from './docs.tsx';
+import { RecordingBox } from './record.tsx';
 import type { Edit } from './state.ts';
 import { api, attempt, commit, theClock, toast } from './state.ts';
 import { Button, IconButton, TextBox, TextField } from './ui.tsx';
@@ -131,6 +132,7 @@ export function Prep({ doc, edit, onBack, onOpen }: { doc: MeetingDoc; edit: Edi
           </section>
           <People doc={doc} edit={edit} />
           <DocumentEditor doc={doc} edit={edit} broken={broken} />
+          {!isTemplate && <RecordingBox doc={doc} edit={edit} />}
           {(noOutput.length > 0 || brokenNames.length > 0) && (
             <section className="khung kiem-tra">
               <h2>Kiểm tra trước khi họp</h2>

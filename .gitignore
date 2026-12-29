@@ -8,3 +8,5 @@ release/
 evals/private/
 *.gguf
 apps/desktop/test-results/
+# Bộ chép lời, tải về khi đóng gói
+apps/desktop/tai-nguyen/

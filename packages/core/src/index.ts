@@ -5,6 +5,8 @@ export * from './dates.ts';
 export * from './doc.ts';
 export * from './model.ts';
 export * from './recap.ts';
+export * from './recording.ts';
 export * from './shorthand.ts';
+export * from './speech.ts';
 export * from './status.ts';
 export * from './text.ts';

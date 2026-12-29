@@ -98,7 +98,18 @@ function readSpeaker(text: string, people: readonly Person[]) {
 }
 
 /** Người có tên đứng đầu câu. Tên dài được thử trước để "Minh Anh" không bị hiểu là "Minh". */
+const TITLE = /^(?:anh|chị|em|bạn|cô|chú|bác|ông|bà|thầy|sếp)\s+/iu;
+
+/** Người có tên ở đầu câu, kể cả khi gọi kèm "anh", "chị". Có người tên Anh thì "Anh Minh" vẫn hiểu là Minh. */
 function matchPerson(text: string, people: readonly Person[]): { person: Person; end: number } | null {
+  const plain = matchName(text, people);
+  const title = TITLE.exec(text)?.[0].length ?? 0;
+  const called = title > 0 ? matchName(text.slice(title), people) : null;
+  if (called && title + called.end > (plain?.end ?? 0)) return { person: called.person, end: title + called.end };
+  return plain;
+}
+
+function matchName(text: string, people: readonly Person[]): { person: Person; end: number } | null {
   const folded = fold(text);
   if (folded.length !== text.length) return null;
   const names = [...new Set(people.flatMap((person) => [fold(person.name), lastName(person)]))]
