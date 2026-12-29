@@ -210,7 +210,8 @@ try {
     await page.getByRole('group', { name: 'Đang ghi âm' }).waitFor();
     await page.waitForTimeout(6000);
     const gone = new Promise((done) => app.process().once('exit', done));
-    app.process().kill('SIGKILL');
+    // Trên Windows, app.process() là cmd.exe đứng ngoài: tắt nó thì app vẫn sống. Phải tắt đúng tiến trình của app.
+    process.kill(await app.evaluate(() => process.pid), 'SIGKILL');
     await gone;
     ({ app, page } = await launch());
     await page.getByRole('button', { name: /Họp ghi âm/ }).first().click();
