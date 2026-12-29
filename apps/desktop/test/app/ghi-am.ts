@@ -94,7 +94,9 @@ try {
   });
 
   await app.close();
-  ({ app, page } = await launch('--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${mic}`));
+  // macOS nhốt tiến trình âm thanh trong hộp cát, nên micro giả không đọc được file mẫu và chỉ phát im lặng. Chỉ mở hộp cát khi kiểm thử.
+  const unboxed = process.platform === 'darwin' ? ['--disable-features=AudioServiceSandbox'] : [];
+  ({ app, page } = await launch('--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${mic}`, ...unboxed));
 
   // Máy ảo macOS không có ai bấm Cho phép. Hỏi thật trước; không ai trả lời thì cho qua để thử phần còn lại.
   if (process.platform === 'darwin') {
@@ -124,8 +126,14 @@ try {
   });
 
   await step('Vừa ghi vừa chép lời, và file trên đĩa dài thêm trong lúc ghi', async () => {
-    await page.locator('.vua-nghe li').first().waitFor(HEARING);
+    await page.waitForTimeout(4000);
     const live = files().toSorted((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0]!;
+    const sound = readFileSync(live).subarray(44);
+    let peak = 0;
+    for (let at = 0; at + 1 < sound.length; at += 2) peak = Math.max(peak, Math.abs(sound.readInt16LE(at)));
+    console.log(`        4 giây đầu ghi được ${sound.length} byte, to nhất ${((peak / 32768) * 100).toFixed(1)}%`);
+    assert.ok(peak > 1000, 'bản ghi im lặng');
+    await page.locator('.vua-nghe li').first().waitFor(HEARING);
     const size = statSync(live).size;
     await page.waitForTimeout(2500);
     const later = statSync(live).size;
