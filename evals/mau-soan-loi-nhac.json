@@ -1,0 +1,42 @@
+[
+  {
+    "id": "ra-mat",
+    "people": ["Lan", "Minh", "Hà"],
+    "topics": [
+      { "title": "Ngân sách Q1", "items": [["Tổng ngân sách là bao nhiêu?", null], ["Có gồm quảng cáo không?", null]] },
+      { "title": "Lịch ra mắt", "items": [["Kho kịp giao trước ngày nào?", null]] }
+    ],
+    "extra": [],
+    "current": 0,
+    "cases": [
+      { "line": "Lan: 300 triệu, gồm cả quảng cáo", "kind": "cau_tra_loi", "item": ["Tổng ngân sách là bao nhiêu?", "Có gồm quảng cáo không?"], "who": "Lan" },
+      { "line": "Kho đang thiếu người", "kind": "van_de", "item": "moi" },
+      { "line": "khoảng 300tr là đủ", "focus": "Tổng ngân sách là bao nhiêu?", "kind": "cau_tra_loi", "item": "Tổng ngân sách là bao nhiêu?" },
+      { "line": "ai duyệt nếu vượt mức", "kind": "cau_hoi", "item": "moi" },
+      { "line": "Minh gửi báo giá kho trước thứ 6", "kind": "next_step", "item": ["Tổng ngân sách là bao nhiêu?", "Kho kịp giao trước ngày nào?", "moi"], "who": "Minh" },
+      { "line": "quảng cáo tính riêng, ko nằm trong này", "kind": "cau_tra_loi", "item": "Có gồm quảng cáo không?" },
+      { "line": "Hà: chắc phải sau 20/1 kho mới giao được", "kind": "cau_tra_loi", "item": "Kho kịp giao trước ngày nào?", "who": "Hà" },
+      { "line": "năm ngoái mình chi 250", "kind": "ghi_chu", "item": null }
+    ]
+  },
+  {
+    "id": "tuyen-dung",
+    "people": ["Quân", "Thảo", "Vy"],
+    "topics": [
+      { "title": "Kế hoạch tuyển Q2", "items": [["Tuyển thêm mấy người?", "3 người"], ["Lương tối đa cho vị trí senior?", null]] },
+      { "title": "Onboarding", "items": [["Ai kèm người mới?", null]] }
+    ],
+    "extra": [["Phòng họp nhỏ hỏng máy chiếu", null]],
+    "current": 0,
+    "cases": [
+      { "line": "ok chốt 3 người", "kind": "de_nghi_chot", "item": "Tuyển thêm mấy người?" },
+      { "line": "senior tối đa 45 triệu thôi", "kind": "cau_tra_loi", "item": "Lương tối đa cho vị trí senior?" },
+      { "line": "Thảo: để em kèm cho", "kind": "cau_tra_loi", "item": "Ai kèm người mới?", "who": "Thảo" },
+      { "line": "ứng viên hay bỏ giữa chừng vì mình phản hồi chậm", "kind": "van_de", "item": "moi" },
+      { "line": "vy dang tin tuyen dung len linkedin truoc thu 4", "kind": "next_step", "item": ["moi", "Tuyển thêm mấy người?"], "who": "Vy" },
+      { "line": "có cần test đầu vào không nhỉ", "kind": "cau_hoi", "item": "moi" },
+      { "line": "đã gọi thợ, mai qua sửa máy chiếu", "kind": "cau_tra_loi", "item": "Phòng họp nhỏ hỏng máy chiếu" },
+      { "line": "hôm qua sếp có ghé hỏi thăm team", "kind": "ghi_chu", "item": null }
+    ]
+  }
+]

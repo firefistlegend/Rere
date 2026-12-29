@@ -1,0 +1,88 @@
+name: Kiểm tra và đóng gói
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Dùng bản dựng sẵn của node-llama-cpp, không tải mã nguồn về biên dịch.
+  NODE_LLAMA_CPP_SKIP_DOWNLOAD: 'true'
+
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  dong-goi:
+    needs: kiem-tra
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { may: windows-latest, ten: Windows, app: win-unpacked/Rere.exe }
+          - { may: macos-latest, ten: macOS Apple Silicon, app: mac-arm64/Rere.app/Contents/MacOS/Rere }
+          - { may: macos-15-intel, ten: macOS Intel, app: mac/Rere.app/Contents/MacOS/Rere }
+    name: ${{ matrix.ten }}
+    runs-on: ${{ matrix.may }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Đóng gói
+        run: npm run dist
+      - name: Chạy thử bản đã đóng gói
+        run: npm run test:app
+        env:
+          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
+      - name: Chạy thử AI trên bản đã đóng gói
+        run: npm run test:ai
+        env:
+          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
+        # Máy của GitHub yếu và không có GPU, nên AI chậm ở đây không chặn việc lấy bộ cài.
+        continue-on-error: true
+      - name: Bộ cài
+        uses: actions/upload-artifact@v7
+        with:
+          name: Rere ${{ matrix.ten }}
+          path: |
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.dmg
+          if-no-files-found: error
+      - name: Ảnh màn hình khi kiểm thử
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Anh kiem thu ${{ matrix.ten }}
+          path: apps/desktop/test-results
+
+  phat-hanh:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: dong-goi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Tải bộ cài vừa dựng và tạo bản phát hành
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download ${{ github.run_id }} --repo ${{ github.repository }} --pattern 'Rere *' --dir bo-cai
+          gh release create ${{ github.ref_name }} --repo ${{ github.repository }} --generate-notes bo-cai/*/*

@@ -1,0 +1,37 @@
+{
+  "name": "@rere/desktop",
+  "productName": "Rere",
+  "description": "App họp không bỏ lửng vấn đề nào",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "author": "Rere",
+  "repository": "github:firefistlegend/Rere",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "test:app": "node --import tsx test/app/run.ts",
+    "test:ai": "node --import tsx test/app/ai.ts",
+    "dist": "electron-vite build && electron-builder --publish never"
+  },
+  "dependencies": {
+    "better-sqlite3-multiple-ciphers": "13.2.0",
+    "node-llama-cpp": "3.22.5"
+  },
+  "devDependencies": {
+    "@fontsource/be-vietnam-pro": "^6.0.1",
+    "@rere/ai": "0.1.0",
+    "@rere/core": "0.1.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "docx": "9.22.0",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "electron-vite": "6.0.0",
+    "playwright-core": "^1.63.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

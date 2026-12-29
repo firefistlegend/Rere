@@ -1,0 +1,96 @@
+[
+  {
+    "id": "phan-mem",
+    "people": ["Đức", "Trang", "Nam", "Hương"],
+    "topics": [
+      { "title": "Lỗi thanh toán", "items": [["Nguyên nhân lỗi thanh toán là gì?", null], ["Có cần hoàn tiền cho khách không?", null]] },
+      { "title": "Kế hoạch release 2.4", "items": [["Release ngày nào?", "thứ 5 tuần sau"], ["Tính năng nào bị cắt?", null]] }
+    ],
+    "extra": [],
+    "current": 0,
+    "cases": [
+      { "line": "Đức: do cổng VNPay timeout, mình ko retry", "kind": "cau_tra_loi", "item": "Nguyên nhân lỗi thanh toán là gì?", "who": "Đức" },
+      { "line": "hoàn hết cho khách bị trừ 2 lần", "kind": "cau_tra_loi", "item": "Có cần hoàn tiền cho khách không?" },
+      { "line": "bao nhiêu khách bị ảnh hưởng?", "kind": "cau_hoi", "item": "moi" },
+      { "line": "Trang lấy danh sách khách bị lỗi gửi cho kế toán trong hôm nay", "kind": "next_step", "item": ["Có cần hoàn tiền cho khách không?", "moi"], "who": "Trang" },
+      { "line": "log chỉ giữ 7 ngày nên có thể mất dấu mấy ca đầu", "kind": "van_de", "item": ["moi", "Nguyên nhân lỗi thanh toán là gì?"] },
+      { "line": "cắt phần xuất báo cáo", "kind": "cau_tra_loi", "item": "Tính năng nào bị cắt?" },
+      { "line": "thống nhất release thứ 5 tuần sau nhé mọi người", "kind": "de_nghi_chot", "item": "Release ngày nào?" },
+      { "line": "Nam: QA chỉ còn 1 người, sợ ko test kịp", "kind": "van_de", "item": "moi", "who": "Nam" },
+      { "line": "vnpay dung ben minh tu 2023", "kind": "ghi_chu", "item": null },
+      { "line": "Hương nói khách VIP cũng dính lỗi này", "kind": ["ghi_chu", "van_de"], "item": null, "who": "Hương" },
+      { "line": "có nên báo cho khách trước ko", "kind": "cau_hoi", "item": "moi" },
+      { "line": "nam viet test case cho luong hoan tien", "kind": "next_step", "item": ["Có cần hoàn tiền cho khách không?", "moi"], "who": "Nam" }
+    ]
+  },
+  {
+    "id": "marketing",
+    "people": ["Phương", "Khoa", "Linh"],
+    "topics": [
+      { "title": "Chiến dịch Tết", "items": [["Thông điệp chính là gì?", null], ["Chạy kênh nào?", "Facebook và TikTok"], ["Ngân sách ads bao nhiêu?", null]] },
+      { "title": "KOL", "items": [["Chọn KOL nào?", null]] },
+      { "title": "Đo lường", "items": [["KPI doanh số là bao nhiêu?", null]] }
+    ],
+    "extra": [["Fanpage bị giảm tương tác", null]],
+    "current": 0,
+    "cases": [
+      { "line": "Phương: \"Tết sum vầy, quà đầy tay\"", "focus": "Thông điệp chính là gì?", "kind": "cau_tra_loi", "item": "Thông điệp chính là gì?", "who": "Phương" },
+      { "line": "150 củ, chia đều 2 kênh", "kind": "cau_tra_loi", "item": "Ngân sách ads bao nhiêu?" },
+      { "line": "tiktok shop đang siết hàng thực phẩm, dễ bị gỡ video", "kind": "van_de", "item": ["moi", "Chạy kênh nào?"] },
+      { "line": "Khoa: em nghiêng về Giang Ơi, tệp nữ 25-34", "kind": "cau_tra_loi", "item": "Chọn KOL nào?", "who": "Khoa" },
+      { "line": "duyệt FB với tiktok", "kind": "de_nghi_chot", "item": "Chạy kênh nào?" },
+      { "line": "linh xin báo giá KOL trước 10/1", "kind": "next_step", "item": ["Chọn KOL nào?", "moi"], "who": "Linh" },
+      { "line": "doanh số target 2 tỷ", "kind": "cau_tra_loi", "item": "KPI doanh số là bao nhiêu?" },
+      { "line": "ai làm landing page?", "kind": "cau_hoi", "item": "moi" },
+      { "line": "tet nam nay roi vao 6/2", "kind": "ghi_chu", "item": null },
+      { "line": "tương tác giảm do mình đăng ít video quá", "kind": "cau_tra_loi", "item": "Fanpage bị giảm tương tác" },
+      { "line": "bên thiết kế đang quá tải, banner có thể trễ 1 tuần", "kind": "van_de", "item": "moi" },
+      { "line": "chọn agency hay tự chạy ads", "kind": "cau_hoi", "item": "moi" }
+    ]
+  },
+  {
+    "id": "van-hanh",
+    "people": ["Sơn", "Ngọc", "Bảo", "Tâm"],
+    "topics": [
+      { "title": "Chọn nhà cung cấp bao bì", "items": [["Chọn nhà cung cấp nào?", null], ["Thời gian giao hàng tối đa?", "10 ngày"]] },
+      { "title": "Chuyển kho", "items": [["Chuyển kho vào ngày nào?", null], ["Chi phí chuyển kho?", null]] }
+    ],
+    "extra": [],
+    "current": 1,
+    "cases": [
+      { "line": "Ngọc: 28/2 là đẹp, hết tháng đỡ phải kiểm kê 2 lần", "kind": "cau_tra_loi", "item": "Chuyển kho vào ngày nào?", "who": "Ngọc" },
+      { "line": "tầm 35 đến 40 triệu cả xe cẩu", "kind": "cau_tra_loi", "item": "Chi phí chuyển kho?" },
+      { "line": "chủ kho cũ chưa chịu trả cọc", "kind": "van_de", "item": "moi" },
+      { "line": "bao goi 3 ben van chuyen lay gia", "kind": "next_step", "item": ["Chi phí chuyển kho?", "moi"], "who": "Bảo" },
+      { "line": "Sơn: bên An Phát rẻ hơn 8% mà in đẹp", "kind": "cau_tra_loi", "item": "Chọn nhà cung cấp nào?", "who": "Sơn" },
+      { "line": "ok lấy 10 ngày, chốt", "kind": "de_nghi_chot", "item": "Thời gian giao hàng tối đa?" },
+      { "line": "hàng lạnh thì chuyển kiểu gì", "kind": "cau_hoi", "item": "moi" },
+      { "line": "kho mới rộng 600m2", "kind": "ghi_chu", "item": null },
+      { "line": "Tâm lo làm hợp đồng với An Phát", "kind": "next_step", "item": ["Chọn nhà cung cấp nào?", "moi"], "who": "Tâm" },
+      { "line": "mọi người đồng ý 28/2", "kind": "de_nghi_chot", "item": "Chuyển kho vào ngày nào?" },
+      { "line": "bảo hiểm hàng hóa có cần mua thêm k", "kind": "cau_hoi", "item": "moi" },
+      { "line": "đường vào kho mới cấm xe tải giờ cao điểm", "kind": "van_de", "item": "moi" }
+    ]
+  },
+  {
+    "id": "khach-hang",
+    "people": ["Mai", "Tuấn Anh", "Việt"],
+    "topics": [
+      { "title": "Yêu cầu của khách ABC", "items": [["Khách cần giao bản đầu tiên khi nào?", null], ["Ai là người liên hệ chính bên khách?", null], ["Giá báo cho khách?", null]] }
+    ],
+    "extra": [["Hợp đồng cũ hết hạn cuối tháng", null]],
+    "current": 0,
+    "cases": [
+      { "line": "Mai: chị Hoa trưởng phòng mua hàng", "kind": "cau_tra_loi", "item": "Ai là người liên hệ chính bên khách?", "who": "Mai" },
+      { "line": "giữa tháng 3 phải có bản demo", "kind": "cau_tra_loi", "item": "Khách cần giao bản đầu tiên khi nào?" },
+      { "line": "Việt: 480 triệu, chưa VAT", "kind": "cau_tra_loi", "item": "Giá báo cho khách?", "who": "Việt" },
+      { "line": "tuấn anh soạn phụ lục gia hạn hợp đồng", "kind": "next_step", "item": ["Hợp đồng cũ hết hạn cuối tháng", "moi"], "who": "Tuấn Anh" },
+      { "line": "khách đòi giảm thêm 10% nữa", "kind": ["van_de", "cau_tra_loi"], "item": ["moi", "Giá báo cho khách?"] },
+      { "line": "có tính phí bảo trì không?", "kind": "cau_hoi", "item": "moi" },
+      { "line": "chốt giá 480 nhé", "focus": "Giá báo cho khách?", "kind": "de_nghi_chot", "item": "Giá báo cho khách?" },
+      { "line": "khach nay do anh Long gioi thieu", "kind": "ghi_chu", "item": null },
+      { "line": "bên mình chưa có ai biết SAP, khách lại dùng SAP", "kind": "van_de", "item": "moi" },
+      { "line": "mai gửi biên bản họp cho khách trong ngày mai", "kind": "next_step", "item": "moi", "who": "Mai" }
+    ]
+  }
+]

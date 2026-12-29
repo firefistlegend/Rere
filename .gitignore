@@ -1,0 +1,10 @@
+node_modules/
+dist/
+out/
+release/
+*.log
+.DS_Store
+# Ghi chú và bản ghi họp thật không được đưa lên repo công khai
+evals/private/
+*.gguf
+apps/desktop/test-results/

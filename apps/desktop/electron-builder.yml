@@ -1,0 +1,41 @@
+appId: com.rere.app
+productName: Rere
+copyright: Rere
+directories:
+  output: release
+  buildResources: build
+# Thư viện mã máy dùng bản dựng sẵn, không biên dịch lại.
+npmRebuild: false
+nodeGypRebuild: false
+files:
+  - out/**
+  - package.json
+  - '!**/*.{map,md,ts,mts,cts}'
+  - '!node_modules/better-sqlite3-multiple-ciphers/{deps,src}/**'
+  - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/*'
+  - node_modules/better-sqlite3-multiple-ciphers/prebuilds/${platform}-${arch}.node
+  - '!node_modules/node-llama-cpp/{llama,templates}/**'
+  - node_modules/node-llama-cpp/llama/*.json
+  # Bản Vulkan và Metal chạy được trên mọi GPU, nên không kèm bản CUDA nặng vài trăm MB.
+  - '!node_modules/@node-llama-cpp/*/**'
+  - node_modules/@node-llama-cpp/${os}-${arch}*/**
+  - '!node_modules/@node-llama-cpp/*cuda*/**'
+asarUnpack:
+  - node_modules/@node-llama-cpp/**
+  - node_modules/node-llama-cpp/**
+  - node_modules/better-sqlite3-multiple-ciphers/**
+artifactName: Rere-${version}-${os}-${arch}.${ext}
+win:
+  target: nsis
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+mac:
+  target: dmg
+  category: public.app-category.productivity
+  # Không có tài khoản Apple Developer trả phí: ký tạm để máy Apple Silicon chịu chạy app.
+  identity: '-'
+  hardenedRuntime: false
+linux:
+  target: dir
