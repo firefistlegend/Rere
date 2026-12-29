@@ -3,13 +3,17 @@
  * Tải 3,1 GB nên không chạy cùng bộ kiểm thử thường.
  *
  *   npm run test:ai
+ *
+ * Máy ảo chậm: đặt REREAITIMEOUT (mili giây) để chờ AI lâu hơn mức 10 giây của app. Dòng nào quá 10 giây vẫn được ghi rõ.
  */
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
+import { AI_TIMEOUT_MS } from '@rere/ai';
 import { finish, launch, pasteInto, shots, stepper } from './harness.ts';
 
 let { app, page } = await launch();
 const step = stepper(() => page);
+const patience = Number(process.env.REREAITIMEOUT) || AI_TIMEOUT_MS;
 const model = () => page.locator('.model li', { hasText: 'Gemma 4 E2B' });
 
 try {
@@ -48,9 +52,11 @@ try {
       await page.getByLabel('Ghi điều vừa nói').fill(line);
       await page.keyboard.press('Enter');
       const label = page.locator('.dong-go .ghi', { hasText: line }).locator('.nhan');
-      await label.filter({ hasNotText: 'Đang xếp' }).waitFor({ timeout: 20_000 });
+      await label.filter({ hasNotText: 'Đang xếp' }).waitFor({ timeout: patience + 10_000 });
       const got = await label.innerText();
-      console.log(`        "${line}" → ${got} (${((Date.now() - started) / 1000).toFixed(1)} giây)`);
+      const took = Date.now() - started;
+      const slow = took > AI_TIMEOUT_MS ? ', quá chậm: ở mức mặc định app sẽ đưa vào "Cần xếp"' : '';
+      console.log(`        "${line}" → ${got} (${(took / 1000).toFixed(1)} giây${slow})`);
       assert.ok(got.includes(expected), `cần "${expected}", ra "${got}"`);
     }
     await page.screenshot({ path: join(shots, '13-ai-xep.png') });

@@ -13,6 +13,8 @@ import type { FromWorker, ToWorker } from './ai-worker.ts';
 import type { Store } from './store.ts';
 
 const OFF = 'off';
+/** Chỉ dùng khi kiểm thử trên máy ảo rất chậm. Bình thường mỗi dòng chờ AI tối đa theo mức mặc định của `classify`. */
+const TIMEOUT_MS = Number(process.env.REREAITIMEOUT) || undefined;
 const PAUSED = 'Đã tạm dừng tải. Bấm tải để tiếp tục từ chỗ dở.';
 
 /** Lo việc tải model, chạy model trong tiến trình riêng và xếp các dòng vừa gõ. */
@@ -212,7 +214,7 @@ export class Ai {
       const before = store.load(meetingId);
       const input = before && inputFor(before, noteId, today);
       if (!input) return;
-      const { result, by } = await classify(input, this.engine, today);
+      const { result, by } = await classify(input, this.engine, today, TIMEOUT_MS);
       const doc = store.load(meetingId);
       // Trong lúc chờ, người dùng có thể đã tự xếp hoặc xóa dòng này.
       if (!doc || get(doc, 'note', noteId)?.status !== 'pending') return;

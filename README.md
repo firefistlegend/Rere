@@ -47,7 +47,7 @@ Bộ cài chưa được ký bằng chứng thư trả phí nên máy sẽ cản
 
 App dùng được ngay bằng ký hiệu tắt và quy tắc. Để app tự hiểu câu gõ tự nhiên, vào **Cài đặt** và tải một model. Tải xong thì không cần mạng nữa.
 
-| Model | Tải về | RAM máy | Đúng loại | Đúng mục | Đúng người | Thời gian mỗi dòng, chỉ dùng CPU |
+| Model | Tải về | RAM máy | Đúng loại | Đúng mục | Đúng người | Thời gian mỗi dòng trên máy đo |
 |---|---|---|---|---|---|---|
 | Gemma 4 E2B | 3,1 GB | từ 8 GB | 87% | 80% | 100% | 2,5 giây |
 | Gemma 4 E4B | 5,0 GB | từ 16 GB | 93% | 93% | 100% | 4,7 giây |
@@ -56,7 +56,9 @@ App dùng được ngay bằng ký hiệu tắt và quy tắc. Để app tự hi
 
 App gợi ý Gemma 4 E4B cho máy 16 GB và Gemma 4 E2B cho máy 8 GB. Máy dưới 8 GB nên dùng ký hiệu tắt. Bản E2B chưa đạt mức mong muốn (loại 90%, mục 85%), nên hãy để ý nhãn app gắn cho từng dòng.
 
-Đây là kết quả trên bộ câu tự soạn, không phải ghi chú họp thật, nên chỉ dùng để so các model với nhau. Cách đo và cách thử trên ghi chú của nhóm: [evals/README.md](evals/README.md).
+**Tốc độ tùy máy rất nhiều.** Với Gemma 4 E2B, máy Windows AMD 2 nhân mất khoảng 2,5 giây mỗi dòng, còn máy ảo macOS Intel mất 8 đến 10 giây. Dòng nào quá 10 giây thì app đưa vào "Cần xếp". App chưa được thử trên máy Mac thật. Nếu nhiều dòng rơi vào "Cần xếp", hãy đổi sang model nhẹ hơn hoặc tắt AI và dùng ký hiệu tắt.
+
+Độ đúng ở trên là kết quả trên bộ câu tự soạn, không phải ghi chú họp thật, nên chỉ dùng để so các model với nhau. Cách đo và cách thử trên ghi chú của nhóm: [evals/README.md](evals/README.md).
 
 ## Dữ liệu nằm ở đâu
 

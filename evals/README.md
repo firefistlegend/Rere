@@ -15,9 +15,29 @@ Bộ đo cho biết app hiểu đúng bao nhiêu dòng gõ: đúng loại, đún
 
 Gemma 4 E2B chưa đạt mức cần. Hai model còn lại đạt về độ đúng nhưng trên máy đo này chưa đạt mức "90% số dòng trong 5 giây".
 
-Máy đo: 4 nhân Xeon 2,1 GHz, 15 GB RAM, không có GPU. Máy có GPU hoặc chip Apple sẽ có thời gian khác. Con số này đã gồm quy tắc của app, không phải riêng model: câu hỏi rõ ràng và dòng có ký hiệu tắt được xếp bằng quy tắc.
+Máy đo: 4 luồng Xeon đời mới, 15 GB RAM, không có GPU. Chip này có AMX, tập lệnh tăng tốc AI mà laptop thường không có, nên máy khác có thể chậm hơn. Độ đúng đã gồm quy tắc của app, không phải riêng model: câu hỏi rõ ràng và dòng có ký hiệu tắt được xếp bằng quy tắc.
 
-**Đọc kết quả thế nào.** Cả hai bộ câu đều là mẫu tự soạn, không phải ghi chú họp thật:
+## Tốc độ trên các loại máy
+
+Gemma 4 E2B trên 16 dòng của `mau-soan-loi-nhac.json`, đo ngày 29/12/2026 trên máy ảo của GitHub:
+
+| Máy | Đọc (token/giây) | Viết (token/giây) | Thời gian giữa | 90% trong |
+|---|---|---|---|---|
+| Windows, AMD EPYC 7763, 2 nhân, CPU | 160 | 16 | 2,4 đến 2,6 giây | 3,2 đến 3,5 giây |
+| macOS Intel, i7-8700B, 4 luồng, CPU | 22 đến 41 | 2,5 đến 3,4 | 7,8 đến 9,9 giây | 12,4 đến 12,6 giây |
+| macOS Apple M1 ảo hóa, 7 GB RAM, Metal | 120 | 1,9 | 17,8 giây | 28,6 giây |
+
+Độ đúng giống nhau trên cả ba máy (94%, 100%, 100%), nên khác biệt chỉ là tốc độ. Máy M1 ở đây là máy ảo với GPU ảo và ít RAM hơn mức model cần, nên không đại diện cho Mac thật. Hai model lớn hơn chưa được đo trên các máy này.
+
+Đo máy của bạn:
+
+```bash
+npm run toc-do -w @rere/evals -- duong/dan/day/du/model.gguf
+```
+
+## Đọc kết quả thế nào
+
+Cả hai bộ câu đều là mẫu tự soạn, không phải ghi chú họp thật:
 
 - `mau-soan-loi-nhac.json` (16 dòng) dùng để chỉnh lời nhắc và quy tắc.
 - `mau-kiem-tra.json` (46 dòng) để riêng, không dùng khi viết lời nhắc. Có một lần kết quả trên bộ này ảnh hưởng đến code: một quy tắc sửa loại dòng bị bỏ vì làm Gemma 4 E2B tụt từ 87% xuống 78%.

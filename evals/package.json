@@ -1,5 +1,6 @@
 {
   "name": "@rere/evals", "version": "0.1.0", "private": true, "type": "module",
-  "scripts": { "eval": "node --import tsx run.ts" },
+  "scripts": { "eval": "node --import tsx run.ts",
+    "toc-do": "node --import tsx do-toc-do.ts" },
   "dependencies": { "@rere/ai": "0.1.0", "@rere/core": "0.1.0" }
 }

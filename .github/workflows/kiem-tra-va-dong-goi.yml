@@ -52,12 +52,6 @@ jobs:
         run: npm run test:app
         env:
           REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
-      - name: Chạy thử AI trên bản đã đóng gói
-        run: npm run test:ai
-        env:
-          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
-        # Máy của GitHub yếu và không có GPU, nên AI chậm ở đây không chặn việc lấy bộ cài.
-        continue-on-error: true
       - name: Bộ cài
         uses: actions/upload-artifact@v7
         with:
@@ -66,6 +60,13 @@ jobs:
             apps/desktop/release/*.exe
             apps/desktop/release/*.dmg
           if-no-files-found: error
+      # Chạy sau khi đã lưu bộ cài: AI hỏng thì trang này báo đỏ nhưng vẫn tải được bộ cài để xem.
+      - name: Chạy thử AI trên bản đã đóng gói
+        run: npm run test:ai
+        env:
+          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
+          # Máy ảo macOS của GitHub viết chỉ 2 đến 3 token/giây, nên chờ lâu hơn mức 10 giây của app.
+          REREAITIMEOUT: '90000'
       - name: Ảnh màn hình khi kiểm thử
         if: always()
         uses: actions/upload-artifact@v7
