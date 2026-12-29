@@ -1,6 +1,9 @@
 import type { Recording } from '@rere/core';
 import { useSyncExternalStore } from 'react';
 import type { RecordStatus } from '../../shared/api.ts';
+import type { Capture } from './capture.ts';
+import { capture } from './capture.ts';
+import type { Mixed } from './mixer.ts';
 import { api, plain, toast } from './state.ts';
 
 export interface Sound {
@@ -13,10 +16,9 @@ export interface Sound {
 interface Session extends Sound {
   id: string;
   meetingId: string;
-  startedAt: number;
   frames: number;
   streams: MediaStream[];
-  context: AudioContext;
+  capture: Capture;
   /** Các mẩu được ghi lần lượt, mẩu sau chờ mẩu trước. */
   tail: Promise<unknown>;
   quietSince: number;
@@ -31,11 +33,8 @@ export interface RecorderView {
   quiet: boolean;
 }
 
-const RATE = 16_000;
 const SILENCE = 0.004;
 const QUIET_MS = 12_000;
-/** Máy ngủ hoặc bị treo thì âm thanh hụt so với giờ thật. Hụt quá mức này thì sang bản ghi mới để giờ không lệch. */
-const GAP_MS = 4000;
 
 let session: Session | null = null;
 let restarting = false;
@@ -93,9 +92,9 @@ export async function startRecording(meetingId: string, sound: Sound): Promise<b
 export async function stopRecording(): Promise<void> {
   const ending = session;
   if (!ending) return;
+  ending.capture.stop();
   session = null;
   show({ meetingId: null, level: 0, quiet: false });
-  await ending.context.close().catch(() => {});
   for (const stream of ending.streams) stopStream(stream);
   await ending.tail.catch(() => {});
   await api.recordEnd(ending.id);
@@ -108,38 +107,30 @@ api.onRecordStatus((status: RecordStatus) => {
 });
 
 async function open(meetingId: string, sound: Sound, streams: MediaStream[]): Promise<void> {
-  // Không phát ra loa, nên không phụ thuộc máy có loa hay tai nghe nào.
-  const context = new AudioContext({ sampleRate: RATE, sinkId: { type: 'none' } } as AudioContextOptions);
-  try {
-    await context.audioWorklet.addModule(new URL('thu-am.js', document.baseURI));
-    const node = new AudioWorkletNode(context, 'thu-am', { channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers' });
-    for (const stream of streams) context.createMediaStreamSource(stream).connect(node);
-    node.connect(context.destination);
-    const source: Recording['source'] = streams.length > 1 ? 'mic_may' : 'mic';
-    const startedAt = Date.now();
-    const id = await api.recordBegin(meetingId, { source, title: 'Ghi âm', startedAt });
-    const mine: Session = { ...sound, id, meetingId, startedAt, frames: 0, streams, context, tail: Promise.resolve(), quietSince: startedAt };
-    session = mine;
-    node.port.onmessage = ({ data }: MessageEvent<{ pcm: ArrayBuffer; peak: number }>) => receive(mine, data.pcm, data.peak);
-    for (const track of streams.at(-1)!.getAudioTracks()) {
-      track.onended = () => void restart(mine, 'Micro vừa bị ngắt. Đang ghi tiếp bằng micro mặc định của máy.');
-    }
-    if (streams.length > 1) {
-      for (const track of streams[0]!.getAudioTracks()) {
-        track.onended = () => session === mine && toast('Không còn thu được âm thanh của máy, chỉ còn ghi micro. Bấm Dừng ghi rồi Ghi âm lại để thu tiếp.', 'loi');
-      }
-    }
-    show({ meetingId, quiet: false });
-  } catch (error) {
-    await context.close().catch(() => {});
-    throw error;
+  const source: Recording['source'] = streams.length > 1 ? 'mic_may' : 'mic';
+  const startedAt = Date.now();
+  const id = await api.recordBegin(meetingId, { source, title: 'Ghi âm', startedAt });
+  const mine: Session = {
+    ...sound, id, meetingId, frames: 0, streams, tail: Promise.resolve(), quietSince: startedAt,
+    // Máy vừa ngủ hoặc bị treo: sang bản ghi mới để giờ không lệch.
+    capture: capture(streams, (chunk) => receive(mine, chunk), () => void restart(mine, null)),
+  };
+  session = mine;
+  for (const track of streams.at(-1)!.getAudioTracks()) {
+    track.onended = () => void restart(mine, 'Micro vừa bị ngắt. Đang ghi tiếp bằng micro mặc định của máy.');
   }
+  if (streams.length > 1) {
+    for (const track of streams[0]!.getAudioTracks()) {
+      track.onended = () => session === mine && toast('Không còn thu được âm thanh của máy, chỉ còn ghi micro. Bấm Dừng ghi rồi Ghi âm lại để thu tiếp.', 'loi');
+    }
+  }
+  show({ meetingId, quiet: false });
 }
 
-function receive(mine: Session, pcm: ArrayBuffer, peak: number): void {
+function receive(mine: Session, { pcm, peak }: Mixed): void {
   if (session !== mine) return;
-  mine.frames += pcm.byteLength / 2;
-  mine.tail = mine.tail.then(() => api.recordWrite(mine.id, new Uint8Array(pcm)));
+  mine.frames += pcm.length;
+  mine.tail = mine.tail.then(() => api.recordWrite(mine.id, new Uint8Array(pcm.buffer)));
   mine.tail.catch((error: unknown) => {
     if (session !== mine) return;
     toast(plain(error), 'loi');
@@ -148,7 +139,6 @@ function receive(mine: Session, pcm: ArrayBuffer, peak: number): void {
   const now = Date.now();
   if (peak > SILENCE) mine.quietSince = now;
   show({ level: peak, quiet: now - mine.quietSince > QUIET_MS });
-  if (now - mine.startedAt - (mine.frames / RATE) * 1000 > GAP_MS) void restart(mine, null);
 }
 
 /** Khép bản ghi đang chạy và mở ngay bản mới cho cùng cuộc họp. */
@@ -159,8 +149,8 @@ async function restart(mine: Session, message: string | null): Promise<void> {
     const micLost = message !== null;
     const system = mine.streams.length > 1 ? mine.streams[0]! : null;
     const mic = micLost ? null : mine.streams.at(-1)!;
+    mine.capture.stop();
     session = null;
-    await mine.context.close().catch(() => {});
     if (micLost) stopStream(mine.streams.at(-1)!);
     await mine.tail.catch(() => {});
     await api.recordEnd(mine.id);

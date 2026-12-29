@@ -139,6 +139,20 @@ try {
     const later = statSync(live).size;
     assert.ok(later - size > 32_000 && later - size < 160_000, `thêm ${later - size} byte trong 2,5 giây`);
     assert.equal(readFileSync(live).readUInt32LE(40) > 0, true);
+    // Không được rơi tiếng: âm thanh trên đĩa phải dài bằng giờ thật, kể cả khi màn hình vừa bị khựng 3 giây.
+    await page.evaluate(() => {
+      const until = performance.now() + 3000;
+      while (performance.now() < until);
+    });
+    await page.waitForTimeout(2000);
+    const startedAt = await page.evaluate(async () => {
+      const { live: now } = await window.rere.recordStatus();
+      return (await window.rere.openDoc(now!.meetingId))!.tables.recording[now!.id]!.value.startedAt;
+    });
+    const real = Date.now() - startedAt;
+    const written = (statSync(live).size - 44) / 32;
+    console.log(`        ghi được ${(written / 1000).toFixed(1)} trên ${(real / 1000).toFixed(1)} giây`);
+    assert.ok(Math.abs(real - written) < 1500, 'âm thanh trên đĩa không khớp giờ thật');
     await page.waitForFunction(() => [...document.querySelectorAll<HTMLTextAreaElement>('.nghe textarea')].some((box) => /ngân sách/i.test(box.value)), null, HEARING);
     await page.screenshot({ path: join(shots, 'ghi-5-dang-ghi.png') });
     const resize = (width: number, height: number) =>
