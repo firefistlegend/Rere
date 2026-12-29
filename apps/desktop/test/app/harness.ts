@@ -34,8 +34,11 @@ export function stepper(page: () => Page) {
       passed += 1;
       console.log(`  đạt   ${name}`);
     } catch (error) {
-      failures.push(`${name}\n        ${(error as Error).message.split('\n').slice(0, 8).join('\n        ')}`);
-      console.log(`  HỎNG  ${name}`);
+      const reason = (error as Error).message.split('\n').slice(0, 8).join('\n        ');
+      failures.push(`${name}\n        ${reason}`);
+      // In ngay, kèm những gì đang hiện: ảnh chụp chỉ xem được sau khi tải về, còn bài thử có thể dừng giữa chừng.
+      const screen = await page().evaluate(async () => `${JSON.stringify(await window.rere.recordStatus())}\n${document.body.innerText}`).catch((cause: Error) => `không đọc được: ${cause.message}`);
+      console.log(`  HỎNG  ${name}\n        ${reason}\n        Màn hình: ${screen.replace(/\s*\n\s*/g, ' / ').slice(0, 1500)}`);
       await page().screenshot({ path: join(shots, `hong-${failures.length}.png`) }).catch(() => {});
     }
   };

@@ -212,15 +212,15 @@ try {
     if (await all.count()) await all.click();
     await page.getByRole('dialog').getByRole('button', { name: 'Kết thúc và xem recap' }).click();
     await page.locator('.ban-ghi li').nth(1).waitFor();
-    const second = await page.locator('.ban-ghi li').nth(1).innerText();
-    const seconds = Number(/00:(\d\d)/.exec(second)?.[1]);
+    const second = await page.locator('.ban-ghi li').nth(1).locator('small').innerText();
+    const seconds = Number(/^00:(\d\d)/.exec(second)?.[1]);
     assert.ok(seconds >= 4 && seconds <= 12, `bản ghi thứ hai: ${second}`);
     await page.screenshot({ path: join(shots, 'ghi-7-recap.png') });
   });
 
   await step('Xóa âm thanh thì file biến mất, lời thoại vẫn còn', async () => {
     const before = files().length;
-    page.once('dialog', (dialog) => void dialog.accept());
+    page.once('dialog', (dialog) => void dialog.accept().catch(() => {}));
     await page.locator('.ban-ghi li').first().getByRole('button', { name: /Xóa âm thanh/ }).click();
     await page.getByText(/đã xóa âm thanh/).waitFor();
     assert.equal(files().length, before - 1);
@@ -231,7 +231,7 @@ try {
 
   await step('Xóa cuộc họp thì âm thanh cũng bị xóa', async () => {
     await page.getByLabel('Về danh sách').click();
-    page.once('dialog', (dialog) => void dialog.accept());
+    page.once('dialog', (dialog) => void dialog.accept().catch(() => {}));
     await page.getByRole('button', { name: 'Xóa Họp ghi âm' }).click();
     await page.getByText('Đã xóa "Họp ghi âm"').waitFor();
     assert.equal(files().length, 1, 'chỉ còn âm thanh của cuộc họp kia');
