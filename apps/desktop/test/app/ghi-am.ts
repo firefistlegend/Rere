@@ -236,6 +236,35 @@ try {
     await page.getByText('Đã xóa "Họp ghi âm"').waitFor();
     assert.equal(files().length, 1, 'chỉ còn âm thanh của cuộc họp kia');
   });
+
+  await step('Sao lưu rồi khôi phục thì âm thanh còn nguyên và nghe được', async () => {
+    const [sound] = files();
+    const before = readFileSync(sound!);
+    const pick = (folder: string) =>
+      app.evaluate(({ dialog }, path) => {
+        dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] });
+      }, folder);
+    await pick(temp);
+    const backup = (await page.evaluate(() => window.rere.backup()))!;
+    const id = await page.evaluate(async () => {
+      const meeting = (await window.rere.listMeetings()).find((row) => row.title === 'hop-mau')!;
+      await window.rere.deleteMeeting(meeting.id);
+      return meeting.id;
+    });
+    assert.equal(existsSync(sound!), false);
+    await pick(backup.folder);
+    await page.evaluate(() => window.rere.restore());
+    assert.ok(readFileSync(sound!).equals(before));
+    const seconds = await page.evaluate(async (meetingId) => {
+      const doc = await window.rere.openDoc(meetingId);
+      const audio = new Audio(`rere-am://nghe/${meetingId}/${Object.keys(doc!.tables.recording)[0]}`);
+      return new Promise<number>((done) => {
+        audio.onloadedmetadata = () => done(audio.duration);
+        audio.onerror = () => done(-1);
+      });
+    }, id);
+    assert.ok(seconds > 20, `độ dài đọc được: ${seconds}`);
+  });
 } finally {
   await app.close().catch(() => {});
   finish();
