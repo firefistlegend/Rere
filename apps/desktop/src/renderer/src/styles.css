@@ -52,6 +52,8 @@
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 99px; background: var(--ke-dam) content-box; }
 ::-webkit-scrollbar-button { display: none; }
+/* Thanh cuộn của cả trang bắt đầu dưới hàng nút đóng, thu nhỏ của cửa sổ. */
+:root::-webkit-scrollbar-track { margin-block: var(--mep) 6px; }
 html, body, #root { height: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -193,6 +195,9 @@ main.soan, main.recap { padding-top: calc(var(--mep) + 2px); }
 .soan-ben, .recap-ben { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .khung { background: var(--tam); border-radius: 20px; padding: 14px 16px 16px; display: grid; gap: 10px; justify-items: start; box-shadow: inset 0 1px 0 var(--sang-mo), 0 8px 26px -18px var(--bong); }
 .khung > .o, .khung > .hang, .khung > ul { width: 100%; }
+/* Máy dùng giờ AM/PM thì ô ngày giờ dài hơn, nên số phút được xuống dòng. */
+.khung > .hang:has(.o-phut) { flex-wrap: wrap; }
+.khung > .hang > [type='datetime-local'] { flex: 1 0 auto; max-width: 100%; }
 .nguoi { display: flex; flex-wrap: wrap; gap: 6px; }
 .nguoi:empty, .tai-lieu:empty { display: none; }
 .nguoi li { display: flex; align-items: center; background: var(--re); border-radius: 99px; padding-left: 12px; font-weight: 500; }

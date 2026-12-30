@@ -87,6 +87,11 @@ try {
   await step('T4 Kiểm tra trước khi họp chỉ ra topic chưa có output', async () => {
     await page.getByText('Topic “Tuyển người” chưa có output').waitFor();
     await page.screenshot({ path: join(shots, '1-soan.png') });
+    // Ô ngày giờ rộng hẹp tùy cách ghi giờ của từng máy, nên không được để thứ gì lòi ra khỏi tấm chứa nó.
+    const spilled = await page.evaluate(() =>
+      [...document.querySelectorAll('.khung')].flatMap((card) =>
+        [...card.querySelectorAll('*')].filter((child) => child.getBoundingClientRect().right > card.getBoundingClientRect().right).map((child) => child.outerHTML.slice(0, 80))));
+    assert.deepEqual(spilled, [], 'có thứ tràn khỏi tấm chứa nó');
   });
 
   await step('T6 Lưu thành mẫu', async () => {

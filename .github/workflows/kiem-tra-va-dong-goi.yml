@@ -18,6 +18,13 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - if: runner.os == 'macOS'
+        run: |
+          defaults read com.apple.universalaccess reduceTransparency || true
+          sudo defaults write com.apple.universalaccess reduceTransparency -bool false || true
+          defaults write com.apple.universalaccess reduceTransparency -bool false || true
+          defaults read com.apple.universalaccess reduceTransparency || true
+          killall Dock SystemUIServer || true
       - run: npm run build -w @rere/desktop
       - run: node --import tsx test/app/chup.ts
         working-directory: apps/desktop

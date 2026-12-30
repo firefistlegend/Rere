@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
-import { release } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Change } from '@rere/core';
@@ -20,13 +19,12 @@ import { check, Store } from './store.ts';
 
 const BAR_SHORTCUT = 'CommandOrControl+Shift+Space';
 const BAR_SIZE = { width: 560, height: 132 };
-/** Thanh nổi đè lên slide, nên dùng tấm kính của chính hệ điều hành để thấy được slide phía sau. Máy không có thì dùng nền của app. */
+/**
+ * Thanh nổi đè lên slide, nên trên macOS dùng tấm kính của chính hệ điều hành để thấy được slide phía sau.
+ * Windows thì không: tắt hiệu ứng trong suốt hay chạy qua Remote Desktop là kính acrylic thành một mảng xám, nên dùng nền của app.
+ */
 const SYSTEM_GLASS: BrowserWindowConstructorOptions | null =
-  process.platform === 'darwin'
-    ? { vibrancy: 'popover', visualEffectState: 'active' }
-    : process.platform === 'win32' && Number(release().split('.')[2]) >= 22_621
-      ? { backgroundMaterial: 'acrylic' }
-      : null;
+  process.platform === 'darwin' ? { vibrancy: 'popover', visualEffectState: 'active' } : null;
 /** Màu lót lúc màn hình chưa vẽ xong, khớp với `--nen` trong styles.css. */
 const wash = () => (nativeTheme.shouldUseDarkColors ? '#0a2027' : '#d3e4e5');
 /** Nút đóng, thu nhỏ của hệ điều hành nằm thẳng trên nền của app. */
