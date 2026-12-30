@@ -1,10 +1,12 @@
 import { copyPlan, newMeeting } from '@rere/core';
 import type { MeetingSummary } from '../../shared/api.ts';
 import { clip, dayText, unsavedMeetings } from './format.ts';
+import { Glass } from './glass.tsx';
 import { meetingFromFile } from './importer.ts';
+import { Level } from './level.tsx';
 import { AudioPicker } from './record.tsx';
 import { api, attempt, backUp, commit, theClock, toast, useAi, useBackupAt, useMeetings } from './state.ts';
-import { Button, IconButton } from './ui.tsx';
+import { Button, Icon, IconButton } from './ui.tsx';
 
 export function Home({ onOpen, onSettings }: { onOpen: (id: string) => void; onSettings: () => void }) {
   const rows = useMeetings();
@@ -34,13 +36,13 @@ export function Home({ onOpen, onSettings }: { onOpen: (id: string) => void; onS
     <main className="nha">
       <header className="nha-dau">
         <h1>Cuộc họp</h1>
-        <div className="hang">
+        <Glass className="cum">
           <IconButton name="gear" label="Cài đặt" onClick={onSettings} />
           <AudioPicker onPick={(file) => void meetingFromFile(file).then(onOpen)}>Mở file ghi âm</AudioPicker>
           <Button look="chinh" onClick={() => void create()}>
             Cuộc họp mới
           </Button>
-        </div>
+        </Glass>
       </header>
 
       {ai && ai.modelId === null && ai.state === 'off' && meetings.length > 0 && (
@@ -65,14 +67,29 @@ export function Home({ onOpen, onSettings }: { onOpen: (id: string) => void; onS
         <section className="mo-dau">
           <h2>Chưa có cuộc họp nào</h2>
           <p>Tạo cuộc họp, ghi outcome cần đạt và dán agenda. Trong buổi họp, app giữ mọi mục trước mắt cho đến khi chốt.</p>
+          <ul>
+            <li>
+              <Level done={0} total={3} large /> Còn mở
+            </li>
+            <li>
+              <Level done={2} total={4} large /> Đang chốt dần
+            </li>
+            <li>
+              <Level done={3} total={3} large /> Chốt hết
+            </li>
+          </ul>
+          <p className="nhat">Mỗi cuộc họp và mỗi topic có một bình nước. Chốt được bao nhiêu mục, nước dâng bấy nhiêu.</p>
         </section>
       )}
-      {live.length > 0 && <Group title="Đang họp">{live.map(row)}</Group>}
+      {live.length > 0 && <Group title="Đang họp" live>{live.map(row)}</Group>}
       {planned.length > 0 && <Group title="Đã soạn">{planned.map(row)}</Group>}
       {templates.length > 0 && (
         <Group title="Mẫu">
           {templates.map((template) => (
             <li key={template.id} className="cuoc">
+              <span className="binh mau" aria-hidden="true">
+                <Icon name="file" />
+              </span>
               <button type="button" className="cuoc-mo" onClick={() => onOpen(template.id)}>
                 <strong>{template.title || 'Mẫu chưa đặt tên'}</strong>
                 <span>{clip(template.outcome, 120)}</span>
@@ -90,9 +107,9 @@ export function Home({ onOpen, onSettings }: { onOpen: (id: string) => void; onS
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, live, children }: { title: string; live?: boolean; children: React.ReactNode }) {
   return (
-    <section className="nhom">
+    <section className={`nhom${live ? ' dang-hop' : ''}`}>
       <h2>{title}</h2>
       <ul>{children}</ul>
     </section>
@@ -103,6 +120,7 @@ function Row({ row, onOpen }: { row: MeetingSummary; onOpen: () => void }) {
   const when = row.startedAt ?? (row.scheduledFor ? new Date(row.scheduledFor).getTime() : null);
   return (
     <li className="cuoc">
+      <Level done={row.closed} total={row.startedAt ? row.open + row.closed : 0} large />
       <button type="button" className="cuoc-mo" onClick={onOpen}>
         <strong>{row.title || 'Cuộc họp chưa đặt tên'}</strong>
         <span>{row.outcome ? clip(row.outcome, 120) : 'Chưa có outcome'}</span>

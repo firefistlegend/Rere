@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -24,6 +24,24 @@ export async function launch(...switches: string[]): Promise<{ app: ElectronAppl
   page.on('console', (message) => message.type() === 'error' && failures.push(`Console: ${message.text()}`));
   page.setDefaultTimeout(8000);
   return { app, page };
+}
+
+/** Chụp cả màn hình máy, để thấy những thứ ảnh chụp trang không có: nút đóng của cửa sổ, kính của hệ điều hành. */
+export async function shootScreen(app: ElectronApplication, name: string): Promise<void> {
+  const png = await app.evaluate(async ({ desktopCapturer, screen }) => {
+    const [source] = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: screen.getPrimaryDisplay().size });
+    return source?.thumbnail.toPNG().toString('base64');
+  }).catch((error: Error) => console.log(`        không chụp được màn hình: ${error.message}`));
+  if (png) writeFileSync(join(shots, name), png, 'base64');
+}
+
+/** Bấm nút đóng của thanh nổi. Cửa sổ có thể biến mất trước khi Playwright báo bấm xong, nên thứ cần chờ là cửa sổ đóng. */
+export async function closeBar(bar: Page): Promise<void> {
+  const closed = bar.waitForEvent('close');
+  await bar.getByLabel(/Đóng thanh nổi/).click().catch((error: Error) => {
+    if (!bar.isClosed()) throw error;
+  });
+  await closed;
 }
 
 let passed = 0;

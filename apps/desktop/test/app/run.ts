@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { data, failures, finish, launch, pasteInto, shots, stepper, temp } from './harness.ts';
+import { closeBar, data, failures, finish, launch, pasteInto, shootScreen, shots, stepper, temp } from './harness.ts';
 
 const AGENDA = `Ngân sách Q1 | 15p | output: con số ngân sách được duyệt
   - Tổng ngân sách là bao nhiêu?
@@ -176,6 +176,7 @@ try {
     await bar.getByRole('button', { name: /\d+ mục mở/ }).click();
     await bar.waitForTimeout(300);
     await bar.screenshot({ path: join(shots, '5-thanh-noi.png') });
+    await shootScreen(app, '5b-man-hinh.png');
     const top = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((window) => window.isAlwaysOnTop()));
     assert.equal(top, true);
     await bar.getByRole('button', { name: /tài liệu/ }).click();
@@ -183,7 +184,7 @@ try {
     await bar.getByLabel('Ghi điều vừa nói').fill('? Ai báo khách ngày giao');
     await bar.keyboard.press('Enter');
     await card('Ai báo khách ngày giao').waitFor();
-    await bar.getByLabel(/Đóng thanh nổi/).click();
+    await closeBar(bar);
   });
 
   await step('Đóng app giữa buổi họp rồi mở lại: không mất dòng nào', async () => {

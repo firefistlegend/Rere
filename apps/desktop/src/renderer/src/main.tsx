@@ -8,5 +8,8 @@ import { App } from './app.tsx';
 import { Bar } from './bar.tsx';
 import { boot } from './state.ts';
 
-const barMeeting = new URLSearchParams(location.search).get('bar');
+const query = new URLSearchParams(location.search);
+const barMeeting = query.get('bar');
+// Cửa sổ này đã là tấm kính của hệ điều hành, nên phần nền của app phải trong suốt.
+if (query.get('kinh') === 'may') document.documentElement.classList.add('kinh-may');
 void boot().then(() => createRoot(document.getElementById('root')!).render(barMeeting ? <Bar id={barMeeting} /> : <App />));

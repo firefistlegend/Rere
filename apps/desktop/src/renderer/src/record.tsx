@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clip as shorten, clockText, dayText, sizeText } from './format.ts';
 import { readInto, useReading } from './importer.ts';
+import { SoundWave } from './level.tsx';
 import { togglePlaying, usePlaying } from './player.ts';
 import { microphones, startRecording, stopRecording, useRecorder } from './recorder.ts';
 import type { Edit } from './state.ts';
@@ -28,7 +29,7 @@ export function RecordControl({ doc, edit }: { doc: MeetingDoc; edit: Edit }) {
       <div className="dang-ghi" role="group" aria-label="Đang ghi âm">
         <span className="cham" aria-hidden="true" />
         <LiveTime doc={doc} id={status?.live?.id ?? null} />
-        <meter className="muc-tieng" aria-label="Độ to của tiếng vừa thu" min={0} max={1} value={Math.min(1, Math.sqrt(recorder.level) * 1.2)} />
+        <SoundWave level={recorder.level} />
         <Button small onClick={() => void attempt(stopRecording())}>
           Dừng ghi
         </Button>

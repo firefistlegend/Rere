@@ -5,6 +5,7 @@ import {
 } from '@rere/core';
 import { useEffect, useRef, useState } from 'react';
 import { DocumentEditor } from './docs.tsx';
+import { Glass } from './glass.tsx';
 import { RecordingBox } from './record.tsx';
 import type { Edit } from './state.ts';
 import { api, attempt, commit, theClock, toast } from './state.ts';
@@ -52,9 +53,11 @@ export function Prep({ doc, edit, onBack, onOpen }: { doc: MeetingDoc; edit: Edi
   return (
     <main className="soan">
       <header className="thanh">
-        <IconButton name="back" label="Về danh sách" onClick={onBack} />
-        <span className="thanh-ten">{isTemplate ? 'Mẫu' : 'Soạn cuộc họp'}</span>
-        <div className="hang cuoi">
+        <Glass className="cum">
+          <IconButton name="back" label="Về danh sách" onClick={onBack} />
+          <span className="thanh-ten">{isTemplate ? 'Mẫu' : 'Soạn cuộc họp'}</span>
+        </Glass>
+        <Glass className="cum">
           {isTemplate ? (
             <Button look="chinh" onClick={() => void useTemplate()}>
               Tạo cuộc họp từ mẫu
@@ -67,7 +70,7 @@ export function Prep({ doc, edit, onBack, onOpen }: { doc: MeetingDoc; edit: Edi
               </Button>
             </>
           )}
-        </div>
+        </Glass>
       </header>
 
       <div className="soan-hai">

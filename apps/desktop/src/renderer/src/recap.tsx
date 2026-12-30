@@ -1,6 +1,8 @@
 import type { CarryRow, MeetingDoc, RecapLine } from '@rere/core';
 import { boardOf, buildRecap, byAt, carryRows, copyPlan, list, meetingOf, nextMeeting, setMeeting } from '@rere/core';
 import { useState } from 'react';
+import { Glass } from './glass.tsx';
+import { Level } from './level.tsx';
 import { HeardList, RecordingBox } from './record.tsx';
 import { NextStepLine } from './step.tsx';
 import type { Edit } from './state.ts';
@@ -37,16 +39,18 @@ export function RecapView(props: { doc: MeetingDoc; edit: Edit; onBack: () => vo
   return (
     <main className="recap">
       <header className="thanh">
-        <IconButton name="back" label="Về danh sách" onClick={onBack} />
-        <span className="thanh-ten">Recap</span>
-        <div className="hang cuoi">
+        <Glass className="cum">
+          <IconButton name="back" label="Về danh sách" onClick={onBack} />
+          <span className="thanh-ten">Recap</span>
+        </Glass>
+        <Glass className="cum">
           <Button onClick={() => void template()}>Lưu thành mẫu</Button>
           <Button onClick={() => void save('docx')}>Lưu Word</Button>
           <Button onClick={() => void save('pdf')}>Lưu PDF</Button>
           <Button look="chinh" onClick={() => void copy()}>
             Copy recap
           </Button>
-        </div>
+        </Glass>
       </header>
 
       <div className="recap-hai">
@@ -61,7 +65,10 @@ export function RecapView(props: { doc: MeetingDoc; edit: Edit; onBack: () => vo
             <span>Outcome</span>
             {recap.outcome}
           </p>
-          <p className={`ket-qua${board.open.length + board.untouched.length > 0 ? ' chua' : ''}`}>{recap.result}</p>
+          <p className={`ket-qua${board.open.length + board.untouched.length > 0 ? ' chua' : ''}`}>
+            <Level done={board.all.length - board.open.length} total={board.all.length + board.untouched.length} />
+            {recap.result}
+          </p>
           {recap.sections.map((section) => (
             <section key={section.key} className={`phan ${section.key}`}>
               <h2>{section.title}</h2>

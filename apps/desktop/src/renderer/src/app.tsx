@@ -1,5 +1,6 @@
 import { meetingOf } from '@rere/core';
 import { useState } from 'react';
+import { Backdrop } from './backdrop.tsx';
 import { Home } from './home.tsx';
 import { Live } from './live.tsx';
 import { Prep } from './prep.tsx';
@@ -13,6 +14,7 @@ export function App() {
   const [settings, setSettings] = useState(false);
   return (
     <>
+      <Backdrop />
       {openId ? (
         <Meeting key={openId} id={openId} onBack={() => setOpenId(null)} onOpen={setOpenId} onSettings={() => setSettings(true)} />
       ) : (

@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
+import { useGlass } from './glass.tsx';
 import { dropToast, useDraft, useToasts } from './state.ts';
 
 const PATHS = {
@@ -85,10 +86,11 @@ export function Modal({ title, children, onClose, wide }: { title: string; child
   useEffect(() => {
     ref.current?.showModal();
   }, []);
+  useGlass(ref);
   return (
     <dialog
       ref={ref}
-      className={wide ? 'hop rong' : 'hop'}
+      className={`kinh hop${wide ? ' rong' : ''}`}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();

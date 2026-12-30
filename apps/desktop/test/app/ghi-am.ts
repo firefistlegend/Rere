@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { data, failures, finish, launch, shots, stepper, temp } from './harness.ts';
+import { closeBar, data, failures, finish, launch, shots, stepper, temp } from './harness.ts';
 
 const SAMPLE = resolve(import.meta.dirname, '../am-thanh/hop-mau.m4a');
 const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
@@ -179,7 +179,7 @@ try {
     await page.waitForTimeout(600);
     await bar.getByRole('button', { name: /Đang ghi âm/ }).click();
     await bar.getByRole('button', { name: /Đang ghi âm/ }).waitFor({ state: 'detached' });
-    await bar.getByLabel(/Đóng thanh nổi/).click();
+    await closeBar(bar);
     await page.getByRole('button', { name: /Họp ghi âm/ }).first().click();
     await page.getByRole('button', { name: 'Ghi âm' }).waitFor();
   });

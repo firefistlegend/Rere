@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CloseDialog, ReopenDialog, StepDialog, UnresolvedDialog } from './dialogs.tsx';
 import { DocumentList } from './docs.tsx';
 import { clip, clockText, HANDLING_LABEL, minutesLeft, STATUS_LABEL } from './format.ts';
+import { Glass } from './glass.tsx';
+import { Level } from './level.tsx';
 import { NoteRow } from './notes.tsx';
 import { LivePanel, RecordControl } from './record.tsx';
 import { stopRecording, useRecorder } from './recorder.ts';
@@ -77,136 +79,125 @@ export function Live({ doc, edit, onBack, onSettings }: { doc: MeetingDoc; edit:
 
   return (
     <main className="hop-man">
-      <header className="dau">
-        <IconButton name="back" label="Về danh sách, cuộc họp vẫn chạy" onClick={onBack} />
+      <Glass as="nav" className="cot-trai" aria-label="Agenda">
         <div className="dau-outcome">
+          <IconButton name="back" label="Về danh sách, cuộc họp vẫn chạy" onClick={onBack} />
           <span>{meeting.title}</span>
           <strong>{meeting.outcome}</strong>
         </div>
-        <TimeLeft timing={timing} />
-        <span className={`dau-so${board.open.length ? ' con' : ''}`}>
-          <strong>{board.open.length}</strong> mục mở
-        </span>
-        <RecordControl doc={doc} edit={edit} />
-        <Button onClick={() => void attempt(api.showBar(doc.id))} title="Thanh nhỏ nằm trên slide đang trình chiếu">
-          Thanh nổi
-        </Button>
-        <Button look="chinh" onClick={() => setEnding(true)}>
-          Kết thúc
-        </Button>
+        <ol>
+          {board.topics.map(({ topic, items: rows, discussed }) => (
+            <TopicRow
+              key={topic.id} title={topic.title} rows={rows} rest={topic.minutes ? `${topic.minutes} phút` : ''} quiet={!discussed}
+              current={topic.id === current?.topic.id} onGo={() => go(topic.id)}
+            />
+          ))}
+          <TopicRow title="Phát sinh" rows={board.extra} rest={board.extra.length > 0 ? '' : 'Ngoài agenda'} current={!current} onGo={() => go(null)} />
+        </ol>
+        <NewTopic edit={edit} />
+      </Glass>
+
+      <header className="dau">
+        <Glass className="cum so">
+          <TimeLeft timing={timing} />
+          <span className={`dau-so${board.open.length ? ' con' : ''}`}>
+            <Level done={board.all.length - board.open.length} total={board.all.length} />
+            <span>
+              <strong>{board.open.length}</strong> mục mở
+            </span>
+          </span>
+        </Glass>
+        <Glass className="cum">
+          <RecordControl doc={doc} edit={edit} />
+          <Button onClick={() => void attempt(api.showBar(doc.id))} title="Thanh nhỏ nằm trên slide đang trình chiếu">
+            Thanh nổi
+          </Button>
+          <Button look="chinh" onClick={() => setEnding(true)}>
+            Kết thúc
+          </Button>
+        </Glass>
       </header>
 
-      {reminder && <ReminderBand reminder={reminder} doc={doc} board={board} ask={ask} jump={jump} onClose={() => setReminder(null)} />}
-
-      <div className="ba-cot">
-        <nav className="cot-trai" aria-label="Agenda">
-          <h2>Agenda</h2>
-          <ol>
-            {board.topics.map(({ topic, items: rows, discussed }) => {
-              const closed = rows.filter((view) => view.status === 'da_chot').length;
-              return (
-                <li key={topic.id}>
-                  <button type="button" aria-current={topic.id === current?.topic.id} className={discussed ? 'da-ban' : ''} onClick={() => go(topic.id)}>
-                    <span>{topic.title}</span>
-                    <small>
-                      {rows.length > 0 && `${closed}/${rows.length} chốt`}
-                      {rows.length > 0 && topic.minutes ? ', ' : ''}
-                      {topic.minutes ? `${topic.minutes} phút` : ''}
-                    </small>
-                  </button>
-                </li>
-              );
-            })}
-            <li>
-              <button type="button" aria-current={!current} className="da-ban" onClick={() => go(null)}>
-                <span>Phát sinh</span>
-                <small>{board.extra.length > 0 ? `${board.extra.filter((view) => view.status === 'da_chot').length}/${board.extra.length} chốt` : 'Ngoài agenda'}</small>
-              </button>
-            </li>
-          </ol>
-          <NewTopic edit={edit} />
-        </nav>
-
-        <section className="cot-giua">
-          <div className="cuon">
-            <header className="topic-dang">
-              <h1>{current ? current.topic.title : 'Phát sinh'}</h1>
-              {current && (
-                <span className={timing.topicOver ? 'qua' : ''}>
-                  {clockText(timing.topicSpentMs)}
-                  {current.topic.minutes ? ` / ${current.topic.minutes} phút` : ''}
-                </span>
-              )}
-              {current?.topic.output && <p>Output: {current.topic.output}</p>}
-            </header>
-            <ul className="muc">
-              {items.map((view) => (
-                <ItemCard key={view.item.id} doc={doc} edit={edit} view={view} focused={view.item.id === focusId} ask={ask} onFocus={() => jump(view)} />
-              ))}
-              {items.length === 0 && (
-                <li className="muc-trong">{current ? 'Topic này chưa có mục cần chốt. Gõ một câu hỏi để thêm.' : 'Câu hỏi và vấn đề ngoài agenda sẽ nằm ở đây.'}</li>
-              )}
-            </ul>
-            {looseSteps.length > 0 && (
-              <div className="viec-rieng">
-                <h2>Next step riêng</h2>
-                {looseSteps.map((step) => (
-                  <NextStepLine key={step.id} doc={doc} edit={edit} step={step} />
-                ))}
-              </div>
-            )}
+      <section className="cot-giua">
+        {reminder && <ReminderBand reminder={reminder} doc={doc} board={board} ask={ask} jump={jump} onClose={() => setReminder(null)} />}
+        <header className="topic-dang">
+          <h1>{current ? current.topic.title : 'Phát sinh'}</h1>
+          {current && (
+            <span className={timing.topicOver ? 'qua' : ''}>
+              {clockText(timing.topicSpentMs)}
+              {current.topic.minutes ? ` / ${current.topic.minutes} phút` : ''}
+            </span>
+          )}
+          {current?.topic.output && <p>Output: {current.topic.output}</p>}
+        </header>
+        <ul className="muc">
+          {items.map((view) => (
+            <ItemCard key={view.item.id} doc={doc} edit={edit} view={view} focused={view.item.id === focusId} ask={ask} onFocus={() => jump(view)} />
+          ))}
+          {items.length === 0 && (
+            <li className="muc-trong">{current ? 'Topic này chưa có mục cần chốt. Gõ một câu hỏi để thêm.' : 'Câu hỏi và vấn đề ngoài agenda sẽ nằm ở đây.'}</li>
+          )}
+        </ul>
+        {looseSteps.length > 0 && (
+          <div className="viec-rieng">
+            <h2>Next step riêng</h2>
+            {looseSteps.map((step) => (
+              <NextStepLine key={step.id} doc={doc} edit={edit} step={step} />
+            ))}
           </div>
+        )}
+        <Glass className="soan-dong">
           <NoteFeed doc={doc} edit={edit} notes={notes} />
           <NoteInput edit={edit} input={input} focused={focused} onClear={() => setFocusId(null)} onSettings={onSettings} />
-        </section>
+        </Glass>
+      </section>
 
-        <aside className="cot-phai">
+      <aside className="cot-phai">
+        <section>
+          <h2>
+            Cần xử lý <b>{board.unhandled.length}</b>
+          </h2>
+          {board.unhandled.length === 0 ? (
+            <p className="nhat">Mọi mục đã chốt hoặc đã có cách xử lý.</p>
+          ) : (
+            <ul className="can-xu-ly">
+              {board.unhandled.map((view) => (
+                <li key={view.item.id}>
+                  <button type="button" onClick={() => jump(view)}>
+                    <span>{view.item.text}</span>
+                    <small>{view.status === 'cho_chot' ? 'Có câu trả lời, chờ chốt' : 'Chưa có câu trả lời'}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {unsure.length > 0 && (
           <section>
             <h2>
-              Cần xử lý <b>{board.unhandled.length}</b>
+              Cần xếp <b>{unsure.length}</b>
             </h2>
-            {board.unhandled.length === 0 ? (
-              <p className="nhat">Mọi mục đã chốt hoặc đã có cách xử lý.</p>
-            ) : (
-              <ul className="can-xu-ly">
-                {board.unhandled.map((view) => (
-                  <li key={view.item.id}>
-                    <button type="button" onClick={() => jump(view)}>
-                      <span>{view.item.text}</span>
-                      <small>{view.status === 'cho_chot' ? 'Có câu trả lời, chờ chốt' : 'Chưa có câu trả lời'}</small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ul className="ghi-ds">
+              {unsure.map((note) => (
+                <NoteRow key={note.id} doc={doc} edit={edit} note={note} expanded />
+              ))}
+            </ul>
           </section>
-          {unsure.length > 0 && (
-            <section>
-              <h2>
-                Cần xếp <b>{unsure.length}</b>
-              </h2>
-              <ul className="ghi-ds">
-                {unsure.map((note) => (
-                  <NoteRow key={note.id} doc={doc} edit={edit} note={note} expanded />
-                ))}
-              </ul>
-            </section>
-          )}
-          <LivePanel doc={doc} edit={edit} />
-          {list(doc, 'attachment').length > 0 && (
-            <section>
-              <h2>Tài liệu</h2>
-              <DocumentList doc={doc} topicId={current?.topic.id ?? null} />
-            </section>
-          )}
-          {meeting.context && (
-            <section>
-              <h2>Context</h2>
-              <p className="context">{meeting.context}</p>
-            </section>
-          )}
-        </aside>
-      </div>
+        )}
+        <LivePanel doc={doc} edit={edit} />
+        {list(doc, 'attachment').length > 0 && (
+          <section>
+            <h2>Tài liệu</h2>
+            <DocumentList doc={doc} topicId={current?.topic.id ?? null} />
+          </section>
+        )}
+        {meeting.context && (
+          <section>
+            <h2>Context</h2>
+            <p className="context">{meeting.context}</p>
+          </section>
+        )}
+      </aside>
 
       {ending && <EndDialog doc={doc} edit={edit} board={board} ask={ask} unsorted={unsure.length} onClose={() => setEnding(false)} />}
       {dialog && asking.what === 'chot' && <CloseDialog {...dialog} />}
@@ -214,6 +205,22 @@ export function Live({ doc, edit, onBack, onSettings }: { doc: MeetingDoc; edit:
       {dialog && asking.what === 'chua' && <UnresolvedDialog {...dialog} />}
       {dialog && asking.what === 'mo-lai' && <ReopenDialog {...dialog} />}
     </main>
+  );
+}
+
+function TopicRow(props: { title: string; rows: ItemView[]; rest: string; quiet?: boolean; current: boolean; onGo: () => void }) {
+  const { title, rows, rest, quiet, current, onGo } = props;
+  const closed = rows.filter((view) => view.status === 'da_chot').length;
+  return (
+    <li>
+      <button type="button" aria-current={current} className={quiet ? '' : 'da-ban'} onClick={onGo}>
+        <Level done={closed} total={rows.length} />
+        <span>
+          {title}
+          <small>{[rows.length > 0 && `${closed}/${rows.length} chốt`, rest].filter(Boolean).join(', ')}</small>
+        </span>
+      </button>
+    </li>
   );
 }
 
@@ -236,13 +243,13 @@ function ReminderBand(props: { reminder: Reminder; doc: MeetingDoc; board: Board
     ket_thuc: '',
   }[reminder.why];
   return (
-    <section className="nhac" role="alert">
+    <Glass as="section" className="nhac" role="alert">
       <header>
         <strong>{title}</strong>
         <IconButton name="close" label="Để sau" onClick={onClose} />
       </header>
       <OpenRows rows={rows} ask={ask} jump={jump} />
-    </section>
+    </Glass>
   );
 }
 
@@ -351,6 +358,12 @@ function NoteFeed({ doc, edit, notes }: { doc: MeetingDoc; edit: Edit; notes: Re
   );
 }
 
+const SYMBOLS = [
+  ['?', 'hỏi'],
+  ['=', 'trả lời'],
+  ['>', 'next step'],
+] as const;
+
 export function NoteInput(props: {
   edit: Edit;
   input: RefObject<HTMLInputElement | null>;
@@ -365,6 +378,17 @@ export function NoteInput(props: {
     if (!text.trim()) return;
     edit((ed) => addNote(ed, text.trim(), focused?.item.id ?? null));
     setText('');
+  };
+  /** Đặt ký hiệu đầu dòng, đổi sang ký hiệu khác, hoặc bỏ đi nếu bấm lại. */
+  const mark = (symbol: string) => {
+    const body = text.trimStart();
+    const bare = /^[?=>]/.test(body) ? body.slice(1).trimStart() : body;
+    setText(body.startsWith(symbol) ? bare : `${symbol} ${bare}`);
+    input.current?.focus();
+  };
+  const tag = () => {
+    setText(`${text}${!text || text.endsWith(' ') ? '' : ' '}@`);
+    input.current?.focus();
   };
   return (
     <div className="go">
@@ -383,16 +407,23 @@ export function NoteInput(props: {
           else if (event.key === 'Escape' && focused) onClear();
         }}
       />
-      <p className="phim">
-        <span>
-          <kbd>?</kbd> hỏi <kbd>=</kbd> trả lời <kbd>&gt;</kbd> next step <kbd>@</kbd> người
+      <div className="phim">
+        <span role="group" aria-label="Ký hiệu đầu dòng">
+          {SYMBOLS.map(([symbol, name]) => (
+            <button key={symbol} type="button" aria-pressed={text.trimStart().startsWith(symbol)} title={`Bấm hoặc gõ ${symbol} ở đầu dòng`} onClick={() => mark(symbol)}>
+              <kbd>{symbol}</kbd> {name}
+            </button>
+          ))}
+          <button type="button" title="Bấm hoặc gõ @ rồi tên người" onClick={tag}>
+            <kbd>@</kbd> người
+          </button>
         </span>
         {ai && onSettings && (
           <button type="button" className="chu-link" onClick={onSettings}>
             {ai.state === 'ready' ? 'AI trên máy đang bật' : ai.state === 'loading' ? 'Đang mở AI…' : ai.state === 'downloading' ? 'Đang tải AI…' : 'AI đang tắt'}
           </button>
         )}
-      </p>
+      </div>
     </div>
   );
 }

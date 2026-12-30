@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
+import { release } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import type { Change } from '@rere/core';
 import { buildRecap, Clock, get, isoDate, list, meetingOf, recapHtml, recapText } from '@rere/core';
-import type { IpcMainInvokeEvent } from 'electron';
+import type { BrowserWindowConstructorOptions, IpcMainInvokeEvent } from 'electron';
 import {
-  app, BrowserWindow, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, Menu, powerSaveBlocker, protocol, screen, session, shell, systemPreferences,
+  app, BrowserWindow, clipboard, ClipboardItem, dialog, globalShortcut, ipcMain, Menu, nativeTheme, powerSaveBlocker, protocol, screen, session, shell, systemPreferences,
 } from 'electron';
 import type { BackupResult, RereApi } from '../shared/api.ts';
 import { Ai } from './ai.ts';
@@ -19,6 +20,17 @@ import { check, Store } from './store.ts';
 
 const BAR_SHORTCUT = 'CommandOrControl+Shift+Space';
 const BAR_SIZE = { width: 560, height: 132 };
+/** Thanh nổi đè lên slide, nên dùng tấm kính của chính hệ điều hành để thấy được slide phía sau. Máy không có thì dùng nền của app. */
+const SYSTEM_GLASS: BrowserWindowConstructorOptions | null =
+  process.platform === 'darwin'
+    ? { vibrancy: 'popover', visualEffectState: 'active' }
+    : process.platform === 'win32' && Number(release().split('.')[2]) >= 22_621
+      ? { backgroundMaterial: 'acrylic' }
+      : null;
+/** Màu lót lúc màn hình chưa vẽ xong, khớp với `--nen` trong styles.css. */
+const wash = () => (nativeTheme.shouldUseDarkColors ? '#0a2027' : '#d3e4e5');
+/** Nút đóng, thu nhỏ của hệ điều hành nằm thẳng trên nền của app. */
+const windowButtons = () => ({ color: '#00000000', symbolColor: nativeTheme.shouldUseDarkColors ? '#e8f2f2' : '#0d2329', height: 36 });
 
 // Cho phép bộ kiểm thử dùng một thư mục dữ liệu riêng.
 if (process.env.REREDATA) app.setPath('userData', process.env.REREDATA);
@@ -266,7 +278,8 @@ async function main() {
 
   function openMain(): void {
     mainWindow = new BrowserWindow({
-      width: 1280, height: 820, minWidth: 940, minHeight: 620, show: false, title: 'Rere', backgroundColor: '#f2f4f7',
+      width: 1280, height: 820, minWidth: 940, minHeight: 620, show: false, title: 'Rere', backgroundColor: wash(),
+      titleBarStyle: 'hidden', titleBarOverlay: process.platform === 'darwin' ? { height: 36 } : windowButtons(), trafficLightPosition: { x: 14, y: 11 },
       // Cửa sổ này thu âm, nên vẫn phải chạy đều khi bị che hay thu nhỏ.
       webPreferences: { ...webPreferences, backgroundThrottling: false },
     });
@@ -287,6 +300,7 @@ async function main() {
     });
     show(mainWindow, {});
   }
+  if (process.platform !== 'darwin') nativeTheme.on('updated', () => mainWindow?.setTitleBarOverlay(windowButtons()));
 
   /** Thanh nổi nằm trên cả slide đang trình chiếu toàn màn hình. */
   function openBar(meetingId: string): void {
@@ -298,7 +312,7 @@ async function main() {
     bar = new BrowserWindow({
       ...BAR_SIZE, x: area.x + area.width - BAR_SIZE.width - 24, y: area.y + 24, minWidth: 420, maxWidth: 900,
       frame: false, resizable: true, maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true,
-      title: 'Rere', backgroundColor: '#ffffff', webPreferences,
+      title: 'Rere', ...(SYSTEM_GLASS ? { ...SYSTEM_GLASS, backgroundColor: '#00000000' } : { backgroundColor: wash() }), webPreferences,
     });
     bar.setAlwaysOnTop(true, 'screen-saver');
     bar.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -312,7 +326,7 @@ async function main() {
       barMeeting = null;
       globalShortcut.unregister(BAR_SHORTCUT);
     });
-    show(bar, { bar: meetingId });
+    show(bar, { bar: meetingId, ...(SYSTEM_GLASS && { kinh: 'may' }) });
   }
 
   function closeBar(): void {

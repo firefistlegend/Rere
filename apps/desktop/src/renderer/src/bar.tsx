@@ -1,7 +1,9 @@
 import { boardOf, get, list, meetingOf, timingOf } from '@rere/core';
 import { useEffect, useRef, useState } from 'react';
+import { Backdrop } from './backdrop.tsx';
 import { documentsOf, openDocument } from './docs.tsx';
 import { clip, clockText } from './format.ts';
+import { Level } from './level.tsx';
 import { NoteInput, TimeLeft } from './live.tsx';
 import { api, useDoc, useNow, useRecordStatus } from './state.ts';
 import { Button, Icon, IconButton, Toasts } from './ui.tsx';
@@ -44,6 +46,7 @@ export function Bar({ id }: { id: string }) {
 
   return (
     <main className="noi" ref={box}>
+      <Backdrop />
       <header className="keo">
         <strong title={meeting.outcome}>{meeting.outcome}</strong>
         <TimeLeft timing={timing} />
@@ -52,6 +55,7 @@ export function Bar({ id }: { id: string }) {
       <NoteInput edit={edit} input={input} focused={focused} onClear={() => setFocusId(null)} />
       <div className="noi-nut">
         <Button small aria-expanded={panel === 'mo'} className={board.open.length ? 'con' : ''} onClick={() => toggle('mo')}>
+          <Level done={board.all.length - board.open.length} total={board.all.length} />
           {board.open.length} mục mở
         </Button>
         {documents.length > 0 && (
