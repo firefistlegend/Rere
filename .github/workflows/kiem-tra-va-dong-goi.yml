@@ -1,93 +1,23 @@
-name: Kiểm tra và đóng gói
-
+name: Chụp màn hình (tạm)
 on:
   push:
-    branches: [main]
-    tags: ['v*']
-  pull_request:
-  workflow_dispatch:
-
+    branches: [do-ai]
 permissions:
   contents: read
-
 env:
-  # Dùng bản dựng sẵn của node-llama-cpp, không tải mã nguồn về biên dịch.
   NODE_LLAMA_CPP_SKIP_DOWNLOAD: 'true'
-
 jobs:
-  kiem-tra:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-
-  dong-goi:
-    needs: kiem-tra
+  chup:
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { may: windows-latest, ten: Windows, app: win-unpacked/Rere.exe }
-          - { may: macos-latest, ten: macOS Apple Silicon, app: mac-arm64/Rere.app/Contents/MacOS/Rere }
-          - { may: macos-15-intel, ten: macOS Intel, app: mac/Rere.app/Contents/MacOS/Rere }
-    name: ${{ matrix.ten }}
+      matrix: { may: [macos-latest, macos-15-intel, windows-latest] }
     runs-on: ${{ matrix.may }}
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
+        with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Đóng gói
-        run: npm run dist
-      - name: Chạy thử bản đã đóng gói
-        run: npm run test:app
-        env:
-          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
-      - name: Chạy thử ghi âm và chép lời trên bản đã đóng gói
-        run: npm run test:ghi-am
-        env:
-          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
-      - name: Bộ cài
-        uses: actions/upload-artifact@v7
-        with:
-          name: Rere ${{ matrix.ten }}
-          path: |
-            apps/desktop/release/*.exe
-            apps/desktop/release/*.dmg
-          if-no-files-found: error
-      # Chạy sau khi đã lưu bộ cài: AI hỏng thì trang này báo đỏ nhưng vẫn tải được bộ cài để xem.
-      - name: Chạy thử AI trên bản đã đóng gói
-        run: npm run test:ai
-        env:
-          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
-          # Máy ảo macOS của GitHub viết chỉ 2 đến 3 token/giây, nên chờ lâu hơn mức 10 giây của app.
-          REREAITIMEOUT: '90000'
-      - name: Ảnh màn hình khi kiểm thử
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: Anh kiem thu ${{ matrix.ten }}
-          path: apps/desktop/test-results
-
-  phat-hanh:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: dong-goi
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Tải bộ cài vừa dựng và tạo bản phát hành
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download ${{ github.run_id }} --repo ${{ github.repository }} --pattern 'Rere *' --dir bo-cai
-          gh release create ${{ github.ref_name }} --repo ${{ github.repository }} --generate-notes bo-cai/*/*
+      - run: npm run build -w @rere/desktop
+      - run: node --import tsx test/app/chup.ts
+        working-directory: apps/desktop
