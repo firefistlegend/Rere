@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acceptSegment, addNote, addRecording, addSegment, buildRecap, clipOfNote, clipOfSegment, dismissSegment, get, goToTopic, list, segmentsOf,
-  setMeeting, sortNote, tidySpeech,
+  acceptSegment, addNote, addRecording, addSegment, buildRecap, clipOfNote, clipOfSegment, dismissSegment, get, goToTopic, list, refineSegments, saidIn, segmentsOf,
+  setMeeting, sortNote, termsOf, tidySpeech, tidyWritten,
 } from '../src/index.ts';
 import { meeting, T0, TODAY } from './helpers.ts';
 
@@ -23,6 +23,17 @@ describe('Đưa chữ máy nghe được về dạng dễ đọc', () => {
     ['NGUYỄN HÀ NÓI LÀ ĂN AN TOÀN Ở HÀ NỘI', 'Nguyễn Hà nói là ăn an toàn ở hà nội'],
     ['', ''],
   ])('%s', (raw, tidy) => expect(tidySpeech(raw, people)).toBe(tidy));
+});
+
+describe('Đưa số trong bản chép kỹ về một kiểu', () => {
+  it.each([
+    ['Vậy mình chốt ngân sách là hai mươi triệu nhé.', 'Vậy mình chốt ngân sách là 20 triệu nhé.'],
+    ['Anh Minh gửi follow-up trước thứ 6, chậm nhất ngày mười lăm tháng ba.', 'Anh Minh gửi follow-up trước thứ 6, chậm nhất ngày 15 tháng 3.'],
+    // Dấu câu ngăn hai số riêng.
+    ['Có hai mươi, ba mươi người gì đó', 'Có 20, 30 người gì đó'],
+    ['Năm nay team Marketing làm ở Đà Nẵng?', 'Năm nay team Marketing làm ở Đà Nẵng?'],
+    ['', ''],
+  ])('%s', (raw, tidy) => expect(tidyWritten(raw)).toBe(tidy));
 });
 
 describe('Bản ghi âm trong cuộc họp', () => {
@@ -85,5 +96,62 @@ describe('Bản ghi âm trong cuộc họp', () => {
     m.ed.set('recording', id, { durationMs: 45 * 60_000 });
     setMeeting(m.ed, { scheduledFor: '2027-01-04T14:05' });
     expect(buildRecap(m.ed.doc, TODAY).facts[0]).toBe('Ngày 04/01/2027, bắt đầu 14:05, họp 45 phút');
+  });
+
+  it('từ riêng của cuộc họp gồm tên người, agenda và chữ báo quyết định, không gồm từ đệm', () => {
+    const terms = termsOf(meeting().ed.doc);
+    expect(terms).toEqual(expect.arrayContaining(['chốt', 'minh', 'kho', 'ngân', 'sách']));
+    expect(terms).not.toContain('là');
+  });
+
+  describe('Thay bằng bản chép kỹ', () => {
+    function quick() {
+      const m = recorded();
+      const ids = ([[1000, 4000, 'Mình chốt ngân sách 20 triệu'], [4500, 6000, 'gửi pho lâu ắp cho khách'], [7000, 9000, 'Trời nóng quá'], [20_000, 23_000, 'Câu của đoạn sau']] as const)
+        .map(([startMs, endMs, text]) => addSegment(m.ed, { recordingId: m.id, startMs, endMs, text }));
+      return { ...m, ids };
+    }
+
+    it('chữ mới thay đúng câu cùng giờ, giữ topic và việc đã bỏ qua; đoạn khác không bị đụng tới', () => {
+      const m = quick();
+      dismissSegment(m.ed, m.ids[2]!);
+      refineSegments(m.ed, m.id, 0, 10_000, [
+        { startMs: 1000, endMs: 4100, text: 'Mình chốt ngân sách 20 triệu.' },
+        { startMs: 4400, endMs: 6100, text: 'Gửi follow-up cho khách.' },
+        { startMs: 7000, endMs: 9000, text: 'Trời nóng quá.' },
+      ]);
+      const rows = segmentsOf(m.ed.doc);
+      expect(rows.map((row) => saidIn(m.ed.doc, row))).toEqual(['Mình chốt ngân sách 20 triệu.', 'Gửi follow-up cho khách.', 'Trời nóng quá.', 'Câu của đoạn sau']);
+      expect(rows.map((row) => row.id)).toEqual(m.ids);
+      expect(rows.map((row) => row.review)).toEqual([null, null, 'bo', null]);
+      expect(new Set(rows.map((row) => row.topicId)).size).toBe(1);
+    });
+
+    it('hai câu cũ được gộp làm một thì ghi chú đã nhận vẫn giữ chữ và vẫn nghe lại được', () => {
+      const m = quick();
+      const noteId = acceptSegment(m.ed, m.ids[1]!, 'Gửi follow-up cho khách', 'next_step')!;
+      refineSegments(m.ed, m.id, 0, 10_000, [{ startMs: 1000, endMs: 6100, text: 'Mình chốt ngân sách 20 triệu, gửi follow-up cho khách.' }]);
+      const [first, ...rest] = segmentsOf(m.ed.doc);
+      expect(rest.map((row) => row.text)).toEqual(['Câu của đoạn sau']);
+      expect(first).toMatchObject({ id: m.ids[0], review: 'nhan' });
+      const note = get(m.ed.doc, 'note', noteId)!;
+      expect(note).toMatchObject({ text: 'Gửi follow-up cho khách', segmentId: m.ids[0] });
+      expect(clipOfNote(m.ed.doc, note)).not.toBeNull();
+    });
+
+    it('một câu cũ được tách thành nhiều câu thì câu thêm vào cùng topic', () => {
+      const m = quick();
+      refineSegments(m.ed, m.id, 0, 4200, [{ startMs: 1000, endMs: 2000, text: 'Được.' }, { startMs: 2000, endMs: 4000, text: 'Mình chốt ngân sách 20 triệu.' }]);
+      const rows = segmentsOf(m.ed.doc);
+      expect(rows).toHaveLength(5);
+      expect(rows[0]!.topicId).toBe(rows[1]!.topicId);
+    });
+
+    it('model không nghe ra gì thì giữ nguyên bản chép nhanh', () => {
+      const m = quick();
+      const before = segmentsOf(m.ed.doc);
+      refineSegments(m.ed, m.id, 0, 10_000, []);
+      expect(segmentsOf(m.ed.doc)).toEqual(before);
+    });
   });
 });

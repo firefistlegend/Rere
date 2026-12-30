@@ -13,6 +13,8 @@ permissions:
 env:
   # Dùng bản dựng sẵn của node-llama-cpp, không tải mã nguồn về biên dịch.
   NODE_LLAMA_CPP_SKIP_DOWNLOAD: 'true'
+  # Lượt chép kỹ chạy bằng CPU, không cần tải phần CUDA.
+  ONNXRUNTIME_NODE_INSTALL: skip
 
 jobs:
   kiem-tra:
@@ -71,6 +73,11 @@ jobs:
           REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
           # Máy ảo macOS của GitHub viết chỉ 2 đến 3 token/giây, nên chờ lâu hơn mức 10 giây của app.
           REREAITIMEOUT: '90000'
+      - name: Chạy thử lượt chép kỹ trên bản đã đóng gói
+        if: ${{ !cancelled() }}
+        run: npm run test:chep-ky
+        env:
+          REREAPP: ${{ github.workspace }}/apps/desktop/release/${{ matrix.app }}
       - name: Ảnh màn hình khi kiểm thử
         if: always()
         uses: actions/upload-artifact@v7

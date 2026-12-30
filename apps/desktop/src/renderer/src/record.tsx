@@ -12,7 +12,7 @@ import { SoundWave } from './level.tsx';
 import { togglePlaying, usePlaying } from './player.ts';
 import { microphones, startRecording, stopRecording, useRecorder } from './recorder.ts';
 import type { Edit } from './state.ts';
-import { api, attempt, toast, useNow, useRecordStatus } from './state.ts';
+import { api, attempt, toast, useFine, useNow, useRecordStatus } from './state.ts';
 import { Button, IconButton, Modal, TextBox } from './ui.tsx';
 
 const HEARD_LABEL: Record<Heard['kind'], string> = { de_nghi_chot: 'Nghe như đã quyết', cau_hoi: 'Câu hỏi', van_de: 'Vấn đề', next_step: 'Việc cần làm' };
@@ -237,8 +237,20 @@ function timeOf(doc: MeetingDoc, segment: Segment): string {
 
 function Hearing({ doc }: { doc: MeetingDoc }) {
   const status = useRecordStatus();
+  const fine = useFine();
   const waiting = recordingsOf(doc).filter((entry) => entry.durationMs !== null && !entry.heardAt && entry.fileKey);
-  if (waiting.length === 0 || status?.engine === 'error') return null;
+  if (waiting.length === 0 || status?.engine === 'error') {
+    const next = recordingsOf(doc).filter((entry) => entry.fine === 'cho' && entry.fileKey);
+    if (next.length === 0 || fine?.state !== 'ready') return null;
+    const length = next.reduce((sum, entry) => sum + entry.durationMs!, 0);
+    const done = next.reduce((sum, entry) => sum + Math.min(fine.doneMs[entry.id] ?? 0, entry.durationMs!), 0);
+    return (
+      <p className="tien-do">
+        Đang chép kỹ
+        <progress max={1} value={length > 0 ? done / length : 0} />
+      </p>
+    );
+  }
   const total = waiting.reduce((sum, entry) => sum + entry.durationMs!, 0);
   const heard = waiting.reduce((sum, entry) => sum + Math.min(status?.heardMs[entry.id] ?? 0, entry.durationMs!), 0);
   return (
@@ -251,12 +263,21 @@ function Hearing({ doc }: { doc: MeetingDoc }) {
 
 function Transcript({ doc, edit, onClose }: { doc: MeetingDoc; edit: Edit; onClose: () => void }) {
   const [search, setSearch] = useState('');
+  const fine = useFine();
   const segments = segmentsOf(doc);
   const wanted = search.trim().toLocaleLowerCase('vi');
   const rows = wanted ? segments.filter((segment) => segment.text.toLocaleLowerCase('vi').includes(wanted)) : segments;
   return (
     <Modal title="Lời thoại" onClose={onClose} wide>
       <p className="nhat">Máy tự chép nên có thể sai chữ, nhất là tên riêng và tiếng Anh. Nghe lại trước khi dựa vào một câu quan trọng.</p>
+      {fine?.state === 'off' && fine.enoughRam && (
+        <p className="nhat">
+          Muốn đúng hơn với tiếng Anh và tên riêng?{' '}
+          <button type="button" className="chu-link" onClick={() => void attempt(api.fineUse(true)).then(() => !fine.installed && toast('Đang tải bộ chép kỹ. Xem tiến độ trong Cài đặt'))}>
+            {fine.installed ? 'Bật chép kỹ' : `Bật chép kỹ, tải ${sizeText(fine.totalBytes)}`}
+          </button>
+        </p>
+      )}
       <input type="search" className="o" aria-label="Tìm trong lời thoại" placeholder="Tìm trong lời thoại" value={search} onChange={(event) => setSearch(event.target.value)} />
       <ul className="loi-thoai">
         {rows.map((segment) => (
@@ -316,6 +337,7 @@ export function RecordingBox({ doc, edit }: { doc: MeetingDoc; edit: Edit }) {
 }
 
 function RecordingRow({ doc, entry }: { doc: MeetingDoc; entry: Recording }) {
+  const fine = useFine();
   const name = entry.source === 'file' ? entry.title : dayText(entry.startedAt);
   const length = entry.durationMs;
   const remove = async () => {
@@ -331,9 +353,14 @@ function RecordingRow({ doc, entry }: { doc: MeetingDoc; entry: Recording }) {
       <span>
         {name}
         <small>
-          {length === null ? 'Đang ghi' : `${clockText(length)}, ${entry.fileKey ? sizeText(length * BYTES_PER_MS) : 'đã xóa âm thanh'}`}
+          {length === null ? 'Đang ghi' : `${clockText(length)}, ${entry.fileKey ? sizeText(length * BYTES_PER_MS) : 'đã xóa âm thanh'}${entry.fine === 'xong' ? ', đã chép kỹ' : ''}`}
         </small>
       </span>
+      {fine?.state === 'ready' && entry.heardAt && entry.fileKey && !entry.fine && (
+        <Button small onClick={() => void attempt(api.fineRun(doc.id, entry.id))}>
+          Chép kỹ
+        </Button>
+      )}
       {length !== null && <IconButton name="close" label={entry.fileKey ? `Xóa âm thanh của ${name}` : `Xóa lời thoại của ${name}`} onClick={() => void remove()} />}
     </li>
   );

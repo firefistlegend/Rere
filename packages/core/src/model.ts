@@ -148,6 +148,8 @@ export interface Recording extends Base {
   fileKey: string | null;
   /** Lúc chép lời xong toàn bộ. */
   heardAt: number | null;
+  /** Lượt chép kỹ bằng model lớn hơn, chạy sau khi đã có lời thoại: đang chờ tới lượt, hoặc đã xong. */
+  fine?: 'cho' | 'xong' | null;
 }
 
 /** Một câu nghe được trong bản ghi. */
@@ -160,6 +162,8 @@ export interface Segment extends Base {
   topicId: string | null;
   /** Người dùng đã nhận câu này vào ghi chú, hoặc đã bỏ qua. */
   review: 'nhan' | 'bo' | null;
+  /** Chữ do lượt chép kỹ viết: đã có sẵn dấu câu, chữ hoa và số. */
+  fine?: boolean;
 }
 
 export interface Tables {

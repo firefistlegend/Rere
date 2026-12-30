@@ -17,6 +17,7 @@
     "test:app": "npm run test:app -w @rere/desktop",
     "test:ghi-am": "npm run test:ghi-am -w @rere/desktop",
     "test:tieng-may": "npm run test:tieng-may -w @rere/desktop",
+    "test:chep-ky": "npm run test:chep-ky -w @rere/desktop",
     "test:ai": "npm run test:ai -w @rere/desktop",
     "eval": "npm run eval -w @rere/evals --"
   },

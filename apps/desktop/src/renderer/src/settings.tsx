@@ -1,10 +1,12 @@
-import type { AiStatus } from '../../shared/api.ts';
+import { FINE_SPEECH } from '@rere/ai';
+import type { AiStatus, FineStatus } from '../../shared/api.ts';
 import { sizeText } from './format.ts';
-import { api, attempt, backUp, toast, useAi } from './state.ts';
+import { api, attempt, backUp, toast, useAi, useFine } from './state.ts';
 import { Button, Modal } from './ui.tsx';
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const ai = useAi();
+  const fine = useFine();
   const restore = async () => {
     const result = await attempt(api.restore());
     if (result) toast(`Đã nhận lại ${result.meetings} cuộc họp`);
@@ -20,6 +22,14 @@ export function Settings({ onClose }: { onClose: () => void }) {
         {ai && <Models ai={ai} />}
       </section>
       <section>
+        <h3>Chép kỹ lời thoại</h3>
+        <p>
+          Trong lúc họp, app chép nhanh để chữ hiện ra ngay. Bật mục này thì ghi xong app nghe lại lần nữa bằng model lớn hơn rồi thay chữ:
+          đúng hơn nhiều với tiếng Anh và tên nước ngoài, có viết hoa và dấu hỏi. Tất cả vẫn chạy trên máy này.
+        </p>
+        {fine && <FineModel fine={fine} />}
+      </section>
+      <section>
         <h3>Sao lưu</h3>
         <p>Dữ liệu chỉ nằm trên máy này. Bản sao lưu không mã hóa, nên hãy để ở nơi chỉ bạn mở được.</p>
         <div className="hang">
@@ -28,6 +38,61 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </div>
       </section>
     </Modal>
+  );
+}
+
+function FineModel({ fine }: { fine: FineStatus }) {
+  const on = fine.state !== 'off';
+  const loading = fine.state === 'downloading' || fine.state === 'unpacking';
+  return (
+    <>
+      <ul className="model">
+        <li className={on ? 'dang' : ''}>
+          <div>
+            <strong>{FINE_SPEECH.name}</strong>
+            <span>Một giờ ghi âm cần nghe lại khoảng 7 đến 15 phút, tùy máy. App tự nhường máy khi bạn ghi cuộc họp khác.</span>
+            <small>
+              Tải {sizeText(FINE_SPEECH.bytes)}, chiếm {sizeText(FINE_SPEECH.diskBytes)} trên ổ đĩa, cần máy từ {FINE_SPEECH.minRamGb} GB RAM. Giấy phép{' '}
+              <a href={FINE_SPEECH.licenseUrl} target="_blank" rel="noreferrer">
+                {FINE_SPEECH.license}
+              </a>
+            </small>
+            {fine.state === 'downloading' && (
+              <>
+                <progress value={fine.receivedBytes / fine.totalBytes} />
+                <small>
+                  Đã tải {sizeText(fine.receivedBytes)} / {sizeText(fine.totalBytes)}. App vẫn dùng được trong lúc tải.
+                </small>
+              </>
+            )}
+            {fine.state === 'unpacking' && (
+              <>
+                <progress />
+                <small>Đang giải nén, mất vài phút.</small>
+              </>
+            )}
+            {fine.state === 'ready' && <small className="chay">Đang bật. Bản ghi mới sẽ được chép kỹ sau khi ghi xong</small>}
+          </div>
+          {fine.state === 'downloading' ? (
+            <Button small onClick={() => void api.finePause()}>
+              Tạm dừng
+            </Button>
+          ) : fine.state === 'ready' || loading ? null : (
+            <Button small look="chinh" disabled={!fine.enoughRam} onClick={() => void attempt(api.fineUse(true))}>
+              {!fine.enoughRam ? 'Máy thiếu RAM' : fine.installed ? 'Bật' : 'Tải và bật'}
+            </Button>
+          )}
+        </li>
+      </ul>
+      {fine.message && <p className="loi">{fine.message}</p>}
+      {on && (
+        <div className="hang">
+          <Button small onClick={() => void attempt(api.fineUse(false))}>
+            Tắt chép kỹ
+          </Button>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -55,3 +55,19 @@ export const MODELS: readonly ModelInfo[] = [
 export function recommendModel(ramGb: number): ModelInfo | null {
   return MODELS.findLast((model) => ramGb + 1 >= model.minRamGb) ?? null;
 }
+
+/**
+ * Model cho lượt chép kỹ: nghe lại bản ghi sau cuộc họp. Bản int8 do k2-fsa đổi từ bản gốc của Cohere Labs.
+ * Kết quả đo so với bộ chép lời đi kèm app nằm trong evals/README.md.
+ */
+export const FINE_SPEECH = {
+  name: 'Cohere Transcribe 2.0 Nano',
+  url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-cohere-transcribe-2.0-nano-int8.tar.bz2',
+  sha256: '9ebcb7a6e2717f685111d515e39e872bc54e9c2bd45c2b16a52e8b619b9cafb3',
+  bytes: 515_904_224,
+  /** Dung lượng sau khi giải nén. */
+  diskBytes: 954_701_982,
+  license: 'Apache 2.0',
+  licenseUrl: 'https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano',
+  minRamGb: 8,
+} as const;

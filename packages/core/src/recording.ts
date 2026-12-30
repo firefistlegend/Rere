@@ -5,7 +5,7 @@ import type { Editor, MeetingDoc } from './doc.ts';
 import { get, list, meetingOf } from './doc.ts';
 import type { Note, NoteKind, Recording, Segment } from './model.ts';
 import { tidySpeech } from './speech.ts';
-import { squash } from './text.ts';
+import { keywords, squash } from './text.ts';
 
 /** Một đoạn âm thanh để nghe lại. */
 export interface Clip {
@@ -24,7 +24,7 @@ export function segmentsOf(doc: MeetingDoc, recordingId?: string): Segment[] {
 
 /** Chữ của một câu, viết hoa tên theo danh sách người dự hiện tại: người dự có thể được thêm sau khi đã chép lời. */
 export function saidIn(doc: MeetingDoc, segment: Segment): string {
-  return tidySpeech(segment.text, list(doc, 'person'));
+  return segment.fine ? segment.text : tidySpeech(segment.text, list(doc, 'person'));
 }
 
 export function recordingsOf(doc: MeetingDoc): Recording[] {
@@ -47,6 +47,54 @@ export function addSegment(ed: Editor, fields: Pick<Segment, 'recordingId' | 'st
   const live = get(ed.doc, 'recording', fields.recordingId)?.durationMs === null;
   const meeting = meetingOf(ed.doc);
   return ed.create('segment', { ...fields, topicId: live && !meeting.endedAt ? meeting.currentTopicId : null, review: null });
+}
+
+const DECISION_WORDS = ['chốt', 'duyệt', 'thống', 'nhất'];
+
+/** Những từ riêng của cuộc họp: tên người dự và chữ trong context, outcome, agenda. Dùng để chọn giữa hai cách nghe gần giống nhau. */
+export function termsOf(doc: MeetingDoc): string[] {
+  const { title, context, outcome } = meetingOf(doc);
+  const lines = [title, context, outcome, ...list(doc, 'person').map((person) => person.name), ...list(doc, 'topic').flatMap((topic) => [topic.title, topic.output]), ...list(doc, 'item').map((item) => item.text)];
+  const terms = lines.flatMap((line) => (line ?? '').normalize('NFC').toLocaleLowerCase('vi').match(/[\p{L}\p{N}]+/gu) ?? []);
+  return [...new Set([...DECISION_WORDS, ...terms.filter((term) => term.length > 1 && keywords(term).length > 0)])];
+}
+
+/**
+ * Thay lời thoại trong quãng `fromMs` tới `toMs` bằng bản chép kỹ. Câu cũ trùng giờ nhất với câu mới thì được sửa tại chỗ,
+ * nên vẫn nhớ topic và việc người dùng đã nhận hay đã bỏ. Ghi chú đã nhận từ trước giữ nguyên chữ, chỉ dời link nghe lại
+ * khi câu cũ của nó được gộp vào câu khác.
+ */
+export function refineSegments(ed: Editor, recordingId: string, fromMs: number, toMs: number, said: readonly Pick<Segment, 'startMs' | 'endMs' | 'text'>[]): void {
+  if (said.length === 0) return;
+  const middle = (part: Pick<Segment, 'startMs' | 'endMs'>) => (part.startMs + part.endMs) / 2;
+  const old = segmentsOf(ed.doc, recordingId).filter((segment) => !segment.fine && middle(segment) >= fromMs && middle(segment) < toMs);
+  const shared = (a: Pick<Segment, 'startMs' | 'endMs'>, b: Pick<Segment, 'startMs' | 'endMs'>) => Math.min(a.endMs, b.endMs) - Math.max(a.startMs, b.startMs);
+  const pairs = said.flatMap((next, index) => old.map((segment) => ({ index, segment, ms: shared(next, segment) }))).filter(({ ms }) => ms > 0);
+  const taken = new Map<number, Segment>();
+  const used = new Set<string>();
+  for (const { index, segment } of pairs.sort((a, b) => b.ms - a.ms)) {
+    if (taken.has(index) || used.has(segment.id)) continue;
+    taken.set(index, segment);
+    used.add(segment.id);
+  }
+  const nearest = <T extends Pick<Segment, 'startMs' | 'endMs'>>(rows: readonly T[], to: Pick<Segment, 'startMs' | 'endMs'>) =>
+    rows.reduce<T | null>((best, row) => (!best || Math.abs(middle(row) - middle(to)) < Math.abs(middle(best) - middle(to)) ? row : best), null);
+  const fresh = said.map(({ startMs, endMs, text }, index) => {
+    const segment = taken.get(index);
+    const fields = { startMs, endMs, text, fine: true };
+    if (segment) ed.set('segment', segment.id, fields);
+    const id = segment?.id ?? ed.create('segment', { ...fields, recordingId, topicId: nearest(old, { startMs, endMs })?.topicId ?? null, review: null });
+    return { id, startMs, endMs };
+  });
+  for (const segment of old) {
+    if (used.has(segment.id)) continue;
+    if (segment.review === 'nhan') {
+      const home = nearest(fresh, segment)!.id;
+      ed.set('segment', home, { review: 'nhan' });
+      for (const note of list(ed.doc, 'note')) if (note.segmentId === segment.id) ed.set('note', note.id, { segmentId: home });
+    }
+    ed.remove('segment', segment.id);
+  }
 }
 
 /**

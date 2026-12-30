@@ -37,8 +37,15 @@ export class Recordings {
       workerPath: string;
       save: (changes: Change[]) => void;
       publish: (status: RecordStatus) => void;
+      /** Một bản ghi vừa được chép lời xong. */
+      heard: (meetingId: string, id: string) => void;
     },
   ) {}
+
+  /** Đang ghi âm hoặc còn bản ghi chưa chép lời xong. */
+  get busy(): boolean {
+    return this.writers.size > 0 || (this.jobs.size > 0 && this.engine !== 'error');
+  }
 
   status(): RecordStatus {
     const live = [...this.writers].find(([, entry]) => entry.source !== 'file');
@@ -207,6 +214,7 @@ export class Recordings {
         this.jobs.delete(message.id);
         this.heardMs.delete(message.id);
         this.edit(job.meetingId, (ed) => get(ed.doc, 'recording', message.id) && ed.set('recording', message.id, { heardAt: Date.now() }));
+        this.options.heard(job.meetingId, message.id);
         if (this.jobs.size === 0) this.idle = setTimeout(() => this.rest(), IDLE_MS);
       }
       if (message.done || Date.now() - this.published > 500) this.publish();

@@ -15,12 +15,14 @@
     "test:app": "node --import tsx test/app/run.ts",
     "test:ghi-am": "node --import tsx test/app/ghi-am.ts",
     "test:tieng-may": "node --import tsx test/app/tieng-may.ts",
+    "test:chep-ky": "node --import tsx test/app/chep-ky.ts",
     "test:ai": "node --import tsx test/app/ai.ts",
     "dist": "npm run chep-loi && electron-vite build && electron-builder --publish never"
   },
   "dependencies": {
     "better-sqlite3-multiple-ciphers": "13.2.0",
     "node-llama-cpp": "3.22.5",
+    "onnxruntime-node": "1.23.2",
     "sherpa-onnx-node": "2.0.4"
   },
   "devDependencies": {
@@ -29,6 +31,7 @@
     "@rere/core": "0.1.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/unbzip2-stream": "^1.4.3",
     "@vitejs/plugin-react": "6.4.0",
     "docx": "9.22.0",
     "electron": "45.8.2",

@@ -117,6 +117,8 @@ input[type='checkbox']:checked::before { content: ''; width: 5px; height: 9px; b
 input[type='radio']:checked::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--tren-khoi); }
 progress { appearance: none; height: 8px; border: 0; border-radius: 99px; overflow: hidden; background: var(--long); }
 progress::-webkit-progress-bar { background: none; }
+progress:indeterminate { background: linear-gradient(90deg, var(--long) 25%, var(--chot-nen) 50%, var(--long) 75%) 0 0 / 200% 100%; animation: chay 1.6s linear infinite; }
+@keyframes chay { from { background-position: 200% 0; } }
 progress::-webkit-progress-value { background: linear-gradient(light-dark(#4fc192, #3fb585), var(--chot-nen)); border-radius: 99px; }
 
 /* Bình nước: mực nước là số mục đã chốt */

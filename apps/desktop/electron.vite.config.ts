@@ -4,7 +4,7 @@ import { defineConfig } from 'electron-vite';
 
 const at = (path: string) => resolve(import.meta.dirname, path);
 // Các thư viện có phần mã máy nên phải nằm ngoài gói; phần còn lại được đóng thẳng vào app.
-const native = ['electron', 'better-sqlite3-multiple-ciphers', 'node-llama-cpp', 'sherpa-onnx-node'];
+const native = ['electron', 'better-sqlite3-multiple-ciphers', 'node-llama-cpp', 'sherpa-onnx-node', 'onnxruntime-node'];
 
 export default defineConfig({
   main: {
@@ -12,7 +12,12 @@ export default defineConfig({
       externalizeDeps: false,
       rollupOptions: {
         external: native,
-        input: { index: at('src/main/index.ts'), 'ai-worker': at('src/main/ai-worker.ts'), 'asr-worker': at('src/main/asr-worker.ts') },
+        input: {
+          index: at('src/main/index.ts'),
+          'ai-worker': at('src/main/ai-worker.ts'),
+          'asr-worker': at('src/main/asr-worker.ts'),
+          'fine-worker': at('src/main/fine-worker.ts'),
+        },
       },
     },
   },

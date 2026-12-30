@@ -14,6 +14,7 @@ import { Ai } from './ai.ts';
 import { recapDocx, recapPdf } from './export.ts';
 import { FileStore } from './files.ts';
 import { databaseKey } from './key.ts';
+import { Fine } from './fine.ts';
 import { Recordings } from './recordings.ts';
 import { check, Store } from './store.ts';
 
@@ -101,7 +102,19 @@ async function main() {
     publish: (status) => {
       keepAwake(!!status.live);
       broadcast('record-status', status);
+      fine.wake();
     },
+    heard: (meetingId, id) => fine.add(meetingId, id),
+  });
+  const fine = new Fine({
+    store,
+    clock,
+    files,
+    modelsDir: join(app.getPath('userData'), 'models'),
+    workerPath: join(import.meta.dirname, 'fine-worker.js'),
+    busy: () => recordings.busy,
+    save: (changes) => save(changes),
+    publish: (status) => broadcast('fine-status', status),
   });
   /** Đang ghi âm thì máy không được tự ngủ. */
   let awake: number | null = null;
@@ -133,6 +146,7 @@ async function main() {
     deleteMeeting: async (id) => {
       if (barMeeting === id) closeBar();
       recordings.forget(id);
+      fine.forget(id);
       const tombstone = { id: randomUUID(), meetingId: id, entity: 'meeting', entityId: id, set: { deleted: true }, at: clock.now() } as const;
       store.erase(id, tombstone);
       await files.remove(id);
@@ -210,7 +224,14 @@ async function main() {
     recordWrite: async (id, chunk) => recordings.write(id, chunk),
     recordEnd: async (id) => recordings.end(id),
     recordStop: async () => mainWindow?.webContents.send('record-stop'),
-    removeRecording: (meetingId, id, withText) => recordings.remove(meetingId, id, withText),
+    removeRecording: (meetingId, id, withText) => {
+      fine.drop(id);
+      return recordings.remove(meetingId, id, withText);
+    },
+    fineStatus: async () => fine.status(),
+    fineUse: async (on) => fine.use(on),
+    finePause: async () => fine.pause(),
+    fineRun: async (meetingId, id) => fine.add(meetingId, id),
     backup: async () => {
       const picked = await dialog.showOpenDialog(owner(event), {
         title: 'Chọn nơi lưu bản sao, nên là ổ ngoài', buttonLabel: 'Sao lưu vào đây', properties: ['openDirectory', 'createDirectory'],
@@ -380,6 +401,7 @@ async function main() {
     globalShortcut.unregisterAll();
     ai.dispose();
     recordings.dispose();
+    fine.dispose();
     store.close();
   });
 
@@ -387,6 +409,7 @@ async function main() {
   openMain();
   ai.start();
   recordings.start();
+  fine.start();
 }
 
 function safeUrl(url: string): string | null {

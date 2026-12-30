@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, expect, it } from 'vitest';
-import { downloadModel } from '../src/download.ts';
+import { downloadModel, downloadUrl } from '../src/download.ts';
 import type { ModelInfo } from '../src/models.ts';
 
 const content = randomBytes(200_000);
@@ -59,4 +59,18 @@ it('file sai mã kiểm tra bị bỏ, không bao giờ được dùng', async (
   await expect(run(server(randomBytes(content.length)))).rejects.toThrow('không khớp mã kiểm tra');
   expect(existsSync(target)).toBe(false);
   expect(existsSync(`${target}.part`)).toBe(false);
+});
+
+it('file công khai: tải theo địa chỉ, cũng tải tiếp được và cũng phải khớp mã kiểm tra', async () => {
+  const file = { url: 'https://github.com/thu/bo-chep.tar.bz2', bytes: content.length, sha256: model.sha256 };
+  const seen: string[] = [];
+  const get = (async (url: string, init?: RequestInit) => {
+    seen.push(`${url} ${new Headers(init?.headers).get('range')}`);
+    return new Response(new Uint8Array(content.subarray(50_000)), { status: 206 });
+  }) as typeof fetch;
+  await run(server()).catch(() => {});
+  writeFileSync(`${target}.part`, content.subarray(0, 50_000));
+  await downloadUrl(file, target, { signal: new AbortController().signal, onProgress: () => {}, fetch: get });
+  expect(seen).toEqual([`${file.url} bytes=50000-`]);
+  expect(readFileSync(target).equals(content)).toBe(true);
 });

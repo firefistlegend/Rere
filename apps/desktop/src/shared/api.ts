@@ -62,6 +62,21 @@ export interface RecordStatus {
   heardMs: Record<string, number>;
 }
 
+export type FineState = 'off' | 'missing' | 'downloading' | 'unpacking' | 'ready' | 'error';
+
+/** Lượt chép kỹ bằng model lớn hơn, chạy sau khi ghi xong. */
+export interface FineStatus {
+  state: FineState;
+  message: string | null;
+  receivedBytes: number;
+  totalBytes: number;
+  enoughRam: boolean;
+  /** Đã tải và giải nén, chỉ cần bật. */
+  installed: boolean;
+  /** Đã chép kỹ tới mili giây thứ mấy, của bản ghi đang làm. */
+  doneMs: Record<string, number>;
+}
+
 /** Địa chỉ để phát một bản ghi trong app. */
 export const audioUrl = (meetingId: string, recordingId: string) => `rere-am://nghe/${meetingId}/${recordingId}`;
 
@@ -96,6 +111,12 @@ export interface RereApi {
   /** Nhờ cửa sổ chính dừng ghi, dùng cho thanh nổi. */
   recordStop(): Promise<void>;
   removeRecording(meetingId: string, id: string, withText: boolean): Promise<void>;
+  fineStatus(): Promise<FineStatus>;
+  /** Bật thì tải model nếu chưa có; tắt thì chỉ còn bản chép nhanh. */
+  fineUse(on: boolean): Promise<void>;
+  finePause(): Promise<void>;
+  /** Chép kỹ một bản ghi cũ. */
+  fineRun(meetingId: string, recordingId: string): Promise<void>;
   backup(): Promise<BackupResult | null>;
   /** Lần sao lưu gần nhất, hoặc null nếu chưa bao giờ. */
   backupAt(): Promise<number | null>;
@@ -104,6 +125,7 @@ export interface RereApi {
   onListChanged(listener: () => void): () => void;
   onAiStatus(listener: (status: AiStatus) => void): () => void;
   onRecordStatus(listener: (status: RecordStatus) => void): () => void;
+  onFineStatus(listener: (status: FineStatus) => void): () => void;
   onRecordStop(listener: () => void): () => void;
   onFocusInput(listener: () => void): () => void;
 }

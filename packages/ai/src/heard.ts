@@ -22,9 +22,10 @@ const ASSIGN = new RegExp(`\\b(?:anh|chi|em|ban|co|chu|team|ben|phong)(?: \\S+){
 /** Đoán một câu nói thuộc loại ý chính nào; null khi chỉ là lời trao đổi thường. */
 export function kindOfSpeech(text: string, people: readonly { id: string; name: string; order: number }[], today: Date): Heard['kind'] | null {
   if (keywords(text).length < 3) return null;
-  const said = fold(text);
+  // Lượt chép kỹ có viết dấu câu. Các mẫu so trên chữ trơn, riêng dấu hỏi cuối câu thì đã đủ rõ.
+  const said = fold(text).replace(/[.,;:!?…"“”]+(?=\s|$)/g, '');
   if (DECIDE.test(said) && !NOT_DECIDED.test(said)) return 'de_nghi_chot';
-  if (ASK.test(said)) return 'cau_hoi';
+  if (ASK.test(said) || /\?["”]?$/.test(text)) return 'cau_hoi';
   const task = readTask(text, [...people], today);
   if (ASSIGN.test(said) || ((task.ownerId || findDue(text, today)) && new RegExp(`\\b(?:${DO})\\b`).test(said))) return 'next_step';
   if (TROUBLE.test(said)) return 'van_de';

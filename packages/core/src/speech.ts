@@ -10,6 +10,18 @@ export function tidySpeech(raw: string, people: readonly Pick<Person, 'name'>[] 
   return upperFirst(nameWords(digits(tokens), people).join(' '));
 }
 
+/** Model chép kỹ đã viết hoa và chấm câu, nhưng lúc viết "20" lúc viết "hai mươi". Đưa số về một kiểu, giữ nguyên phần còn lại. */
+export function tidyWritten(raw: string): string {
+  return squash(raw)
+    .split(/(?<=[.,;:!?…]) /)
+    .map((phrase) => {
+      const [, body = '', end = ''] = /^(.*?)([.,;:!?…]*)$/.exec(phrase)!;
+      const written = body.split(' ');
+      return digits(written.map((token) => token.toLocaleLowerCase('vi')), written).join(' ') + end;
+    })
+    .join(' ');
+}
+
 const DIGIT: Record<string, number> = { một: 1, mốt: 1, hai: 2, ba: 3, bốn: 4, tư: 4, năm: 5, lăm: 5, nhăm: 5, sáu: 6, bảy: 7, bẩy: 7, tám: 8, chín: 9 };
 const SCALE = new Set(['nghìn', 'ngàn', 'triệu', 'tỷ', 'tỉ']);
 const digit = (token: string | undefined): number | null => (token !== undefined && Object.hasOwn(DIGIT, token) ? DIGIT[token]! : null);
@@ -50,7 +62,8 @@ function readNumber(tokens: readonly string[], start: number): { value: number; 
   return first === null ? null : { value: first, next: at + 1, sure: false };
 }
 
-function digits(tokens: readonly string[]): string[] {
+/** Đổi số đọc bằng chữ sang chữ số. `written` là cách viết của những chữ không đổi. */
+function digits(tokens: readonly string[], written: readonly string[] = tokens): string[] {
   const out: string[] = [];
   let at = 0;
   let afterDay = false;
@@ -68,7 +81,7 @@ function digits(tokens: readonly string[]): string[] {
       continue;
     }
     if (tokens[at] !== 'tháng') afterDay = false;
-    out.push(tokens[at]!);
+    out.push(written[at]!);
     at += 1;
   }
   return out;

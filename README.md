@@ -25,6 +25,7 @@ Miễn phí hoàn toàn: không cần tài khoản, không có máy chủ, khôn
 - Bấm **Ghi âm** trong buổi họp để thu micro, hoặc thu cả âm thanh của máy khi họp online (Zoom, Teams, Meet). Lần đầu app nhắc xin phép mọi người.
 - Đã có file ghi âm từ điện thoại thì bấm **Mở file ghi âm** ở màn hình chính, hoặc thêm vào cuộc họp có sẵn.
 - App chép lời tiếng Việt ngay trong lúc ghi, không gửi âm thanh đi đâu.
+- **Chép kỹ** (tùy chọn, bật trong Cài đặt): ghi xong thì app nghe lại bằng model lớn hơn rồi thay chữ, đúng hơn nhiều với tiếng Anh và tên nước ngoài.
 - **Nghe thấy, chưa ghi**: app liệt kê các quyết định, câu hỏi, vấn đề và việc được giao đã nói ra mà chưa có trong ghi chú. Nghe lại đúng đoạn đó, rồi bấm Ghi vào hoặc Bỏ. App không tự ghi và không tự chốt.
 
 **Sau buổi họp**
@@ -53,7 +54,8 @@ Bộ cài chưa được ký bằng chứng thư trả phí nên máy sẽ cản
 
 ## Ghi âm và chép lời: giới hạn cần biết
 
-- **Lời thoại có lỗi.** Trên 80 câu mẫu, bộ chép lời sai khoảng 11% số chữ khi nói gần micro và khoảng 25% khi giả lập người ngồi xa trong phòng ồn. Mẫu là giọng đọc, không phải họp thật; nói chen nhau hoặc lẫn tiếng Anh có thể sai nhiều hơn. Luôn nghe lại trước khi ghi một con số hay một cái tên.
+- **Lời thoại có lỗi.** Trên 80 câu mẫu, bản chép nhanh sai khoảng 9% số chữ khi nói gần micro và 23% khi giả lập người ngồi xa trong phòng ồn. Mẫu là giọng đọc, không phải họp thật; nói chen nhau có thể sai nhiều hơn. Luôn nghe lại trước khi ghi một con số hay một cái tên.
+- **Bản chép nhanh gần như không viết đúng từ tiếng Anh** (16% trên mẫu thử). Hãy bật **Chép kỹ** trong Cài đặt: đúng 53% từ nước ngoài, và số chữ sai giảm còn 7% khi nói gần, 19% khi ngồi xa. Cần tải 516 MB, máy từ 8 GB RAM, và khoảng 7 đến 15 phút cho mỗi giờ ghi. Trên Mac cần macOS 13.4 trở lên. Model này có khi bỏ dấu chấm cuối câu.
 - **Không biết ai đang nói.** App chỉ nhận ra người khi tên họ được nói trong câu.
 - **"Nghe thấy, chưa ghi" dựa vào quy tắc**, bắt các cách nói quen như "chốt là", "gửi trước thứ sáu", "đang thiếu". Ý nói vòng vo có thể bị bỏ sót; toàn bộ lời thoại vẫn xem lại được.
 - **Thu âm thanh của máy** mới được thử trên Linux, chưa được thử trên Windows và macOS. macOS cần bản 14.2 trở lên và sẽ hỏi quyền. Hãy ghi thử một phút trước buổi họp quan trọng.
@@ -106,6 +108,7 @@ npm run dev
 | `npm run build && npm run test:ghi-am` | Ghi âm bằng micro giả, chép lời, đối chiếu, khôi phục khi app bị tắt |
 | `npm run build && npm run test:tieng-may` | Thu tiếng phát ra loa của máy, cần máy có thiết bị âm thanh |
 | `npm run build && npm run test:ai` | Như trên với AI thật, tải 3,1 GB |
+| `npm run build && npm run test:chep-ky` | Lượt chép kỹ với model thật, tải 516 MB |
 | `npm run dist` | Đóng gói cho hệ điều hành đang dùng |
 
 | Thư mục | Nội dung |

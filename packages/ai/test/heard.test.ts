@@ -18,6 +18,11 @@ describe('Đoán ý chính trong lời nói', () => {
     ['Mình chưa chốt được ngân sách quảng cáo', null],
     ['Khi nào thì chốt được ngân sách quảng cáo', 'cau_hoi'],
     ['Dạ vâng ạ', null],
+    // Bản chép kỹ có dấu câu và viết hoa.
+    ['Vậy mình chốt ngân sách là 20 triệu nhé.', 'de_nghi_chot'],
+    ['Có cần thuê thêm người cho kho không?', 'cau_hoi'],
+    ['Kho giao hàng trước Tết được chứ?', 'cau_hoi'],
+    ['Mình chưa chốt được ngân sách, quảng cáo thì để sau.', null],
     ['Hôm qua em đi ăn phở với mấy bạn bên kia', null],
     ['Màn hình bên em thấy rồi anh chia sẻ tiếp đi', null],
   ])('%s', (text, kind) => expect(kindOfSpeech(text, people, TODAY)).toBe(kind));

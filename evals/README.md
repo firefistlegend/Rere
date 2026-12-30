@@ -58,14 +58,33 @@ npm run eval -- --model duong/dan/model.gguf --show
 
 ## Đo bộ chép lời
 
-Tỉ lệ chữ sai của VietASR Zipformer, đo qua đúng bộ cắt câu của app, trên 80 câu tiếng Việt của bộ [FLEURS](https://huggingface.co/datasets/google/fleurs) (2.494 chữ, 18 phút):
+App chép hai lượt. **Chép nhanh** (VietASR Zipformer, đi kèm app) chạy ngay trong lúc họp. **Chép kỹ** (Cohere Transcribe 2.0 Nano, tùy chọn) nghe lại sau khi ghi xong. Tỉ lệ chữ sai, đo qua đúng bộ cắt câu của app, trên 80 câu tiếng Việt của bộ [FLEURS](https://huggingface.co/datasets/google/fleurs) (18 phút, 2.539 chữ):
 
-| Điều kiện | Chữ sai | Tốc độ, 2 luồng CPU |
+| Điều kiện | Chép nhanh | Chép kỹ |
 |---|---|---|
-| Nói gần micro | 11,4% | nhanh gấp 64 lần thời gian nói |
-| Giả lập ngồi xa: thêm tiếng vọng và tiếng ồn lớn | 24,8% | nhanh gấp 67 lần |
+| Nói gần micro | 8,5% | 6,9% |
+| Giả lập ngồi xa: thêm tiếng vọng và tiếng ồn lớn | 23,1% | 19,4% |
+| Tốc độ, 2 luồng CPU, máy đang chạy hai phép đo cùng lúc | nhanh gấp 24 lần thời gian nói | nhanh gấp 5 đến 6 lần |
 
-FLEURS là giọng đọc, không phải họp thật. Phần "ngồi xa" là giả lập bằng công thức, không phải thu trong phòng. Hai số này chỉ cho biết mức tốt nhất có thể chờ đợi.
+Số trước đây ghi ở trang này (11,4% và 24,8%) cao hơn vì tính cả cách viết số là lỗi: "25" so với "hai mươi lăm". Giờ số được đổi ra cách đọc trước khi chấm, xem `doc-so.ts`.
+
+FLEURS là giọng đọc, không phải họp thật. Phần "ngồi xa" là giả lập bằng công thức, không phải thu trong phòng. Các số này chỉ cho biết mức tốt nhất có thể chờ đợi.
+
+### Chọn model
+
+So trên 30 câu của FLEURS (935 chữ), mỗi câu nghe riêng. Phần "ngồi xa" ở đây giả lập nhẹ hơn bảng trên. Cột từ nước ngoài đếm trên 34 câu khác có nhiều tên riêng và từ tiếng Anh (116 từ).
+
+| Model | Gần micro | Ngồi xa | Đúng từ nước ngoài | Tốc độ | Giấy phép |
+|---|---|---|---|---|---|
+| VietASR Zipformer int8 (chép nhanh) | 6,8% | 12,6% | 16% | 38 lần | Apache 2.0 |
+| Cohere Transcribe 2.0 Nano int8 (chép kỹ) | 6,6% | 10,4% | 53% | 8 đến 11 lần | Apache 2.0 |
+| Zipformer-30M của hynt | 7,3% | 12,2% | chưa đo | 45 lần | CC BY-NC-ND, không dùng cho công việc được |
+| Qwen3-ASR 0.6B int8 | 11,3% | 30,4% | 41% | 3 lần | Apache 2.0 |
+| Whisper large-v3-turbo | 9,9% | 23,6% | chưa đo | 2 lần | MIT |
+
+Không đo Gipformer và VietNote-Zipformer: cả hai được công bố là tốt cho tiếng Việt, nhưng giấy phép của model cấm dùng cho mục đích thương mại.
+
+Ghép các đoạn ngắn thành đoạn 28 giây trước khi chép kỹ không giúp đúng hơn (13,4% so với 13,1% trên 6 phút), nên app giữ nguyên bộ cắt câu.
 
 Đo trên bản ghi của nhóm: đặt từng cặp `hop-1.wav` (16 kHz, một kênh, 16 bit) và `hop-1.txt` (chép tay) vào `evals/private/ghi-am`, rồi chạy:
 
@@ -74,10 +93,10 @@ npm run chep-loi -w @rere/desktop
 ```
 
 ```bash
-npm run chep-loi -w @rere/evals -- evals/private/ghi-am --show
+npm run chep-loi -w @rere/evals -- evals/private/ghi-am --ky --show
 ```
 
-Lệnh đầu tải bộ chép lời 60 MB, chỉ cần chạy một lần. Đổi file từ điện thoại sang đúng khuôn: `ffmpeg -i hop.m4a -ar 16000 -ac 1 -c:a pcm_s16le hop-1.wav`.
+Lệnh đầu tải bộ chép lời 60 MB, chỉ cần chạy một lần. `--ky` đo thêm lượt chép kỹ, dùng model app đã tải khi bật Chép kỹ trong Cài đặt; bỏ đi nếu chưa bật. Đổi file từ điện thoại sang đúng khuôn: `ffmpeg -i hop.m4a -ar 16000 -ac 1 -c:a pcm_s16le hop-1.wav`.
 
 ## Đo trên ghi chú thật
 

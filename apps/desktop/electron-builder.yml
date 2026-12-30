@@ -20,11 +20,18 @@ files:
   - '!node_modules/@node-llama-cpp/*/**'
   - node_modules/@node-llama-cpp/${os}-${arch}*/**
   - '!node_modules/@node-llama-cpp/*cuda*/**'
+  # Chép kỹ chỉ chạy bằng CPU: lấy đúng bản của máy đang đóng gói, bỏ phần GPU của Windows.
+  - '!node_modules/onnxruntime-node/{bin,lib,script}/**'
+  # Hai gói này chỉ phục vụ việc tải phần GPU lúc cài.
+  - '!node_modules/{adm-zip,global-agent}/**'
+  - node_modules/onnxruntime-node/bin/napi-v6/${platform}/${arch}/**
+  - '!node_modules/onnxruntime-node/bin/**/{DirectML,dxcompiler,dxil}.dll'
 asarUnpack:
   - node_modules/@node-llama-cpp/**
   - node_modules/node-llama-cpp/**
   - node_modules/better-sqlite3-multiple-ciphers/**
   - node_modules/sherpa-onnx-*/**
+  - node_modules/onnxruntime-node/bin/**
 # Bộ chép lời tiếng Việt, do scripts/chep-loi.ts tải về trước khi đóng gói.
 extraResources:
   - from: tai-nguyen/chep-loi
