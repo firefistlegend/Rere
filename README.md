@@ -25,7 +25,7 @@ Miễn phí hoàn toàn: không cần tài khoản, không có máy chủ, khôn
 - Bấm **Ghi âm** trong buổi họp để thu micro, hoặc thu cả âm thanh của máy khi họp online (Zoom, Teams, Meet). Lần đầu app nhắc xin phép mọi người.
 - Đã có file ghi âm từ điện thoại thì bấm **Mở file ghi âm** ở màn hình chính, hoặc thêm vào cuộc họp có sẵn.
 - App chép lời tiếng Việt ngay trong lúc ghi, không gửi âm thanh đi đâu.
-- **Chép kỹ** (tùy chọn, bật trong Cài đặt): ghi xong thì app nghe lại bằng model lớn hơn rồi thay chữ, đúng hơn nhiều với tiếng Anh và tên nước ngoài.
+- **Chép kỹ** (tùy chọn, bật trong Cài đặt): ghi xong thì app nghe lại bằng model lớn hơn rồi thay chữ, đúng hơn nhiều ở từ tiếng Anh và tên nước ngoài, hơn một chút ở tiếng Việt thường.
 - **Nghe thấy, chưa ghi**: app liệt kê các quyết định, câu hỏi, vấn đề và việc được giao đã nói ra mà chưa có trong ghi chú. Nghe lại đúng đoạn đó, rồi bấm Ghi vào hoặc Bỏ. App không tự ghi và không tự chốt.
 
 **Sau buổi họp**
@@ -54,8 +54,8 @@ Bộ cài chưa được ký bằng chứng thư trả phí nên máy sẽ cản
 
 ## Ghi âm và chép lời: giới hạn cần biết
 
-- **Lời thoại có lỗi.** Trên 80 câu mẫu, bản chép nhanh sai khoảng 9% số chữ khi nói gần micro và 23% khi giả lập người ngồi xa trong phòng ồn. Mẫu là giọng đọc, không phải họp thật; nói chen nhau có thể sai nhiều hơn. Luôn nghe lại trước khi ghi một con số hay một cái tên.
-- **Bản chép nhanh gần như không viết đúng từ tiếng Anh** (16% trên mẫu thử). Hãy bật **Chép kỹ** trong Cài đặt: đúng 53% từ nước ngoài, và số chữ sai giảm còn 7% khi nói gần, 19% khi ngồi xa. Cần tải 516 MB, máy từ 8 GB RAM, và khoảng 7 đến 15 phút cho mỗi giờ ghi. Trên Mac cần macOS 13.4 trở lên. Model này có khi bỏ dấu chấm cuối câu.
+- **Lời thoại có lỗi.** Trên mẫu gọi điện, khám bệnh, talkshow và podcast, bản chép nhanh sai khoảng 11% số chữ; giả lập người ngồi xa trong phòng ồn thì sai khoảng 23%. Chưa đo cảnh nhiều người nói chen nhau, có thể sai nhiều hơn. Luôn nghe lại trước khi ghi một con số hay một cái tên. Số liệu đầy đủ ở [evals/README.md](evals/README.md).
+- **Bản chép nhanh gần như không viết đúng từ tiếng Anh** (16% trên mẫu thử). Họp hay dùng tiếng Anh thì nên bật **Chép kỹ** trong Cài đặt: đúng khoảng một nửa số từ nước ngoài. Với tiếng Việt thường thì chỉ hơn một chút: sai khoảng 10% khi nói chuyện, 19% khi ngồi xa. Cần tải 516 MB, máy từ 8 GB RAM, và khoảng 7 đến 15 phút cho mỗi giờ ghi. Trên Mac cần macOS 13.4 trở lên. Model này có khi bỏ dấu chấm cuối câu.
 - **Không biết ai đang nói.** App chỉ nhận ra người khi tên họ được nói trong câu.
 - **"Nghe thấy, chưa ghi" dựa vào quy tắc**, bắt các cách nói quen như "chốt là", "gửi trước thứ sáu", "đang thiếu". Ý nói vòng vo có thể bị bỏ sót; toàn bộ lời thoại vẫn xem lại được.
 - **Thu âm thanh của máy** mới được thử trên Linux, chưa được thử trên Windows và macOS. macOS cần bản 14.2 trở lên và sẽ hỏi quyền. Hãy ghi thử một phút trước buổi họp quan trọng.

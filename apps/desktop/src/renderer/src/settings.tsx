@@ -25,7 +25,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <h3>Chép kỹ lời thoại</h3>
         <p>
           Trong lúc họp, app chép nhanh để chữ hiện ra ngay. Bật mục này thì ghi xong app nghe lại lần nữa bằng model lớn hơn rồi thay chữ:
-          đúng hơn nhiều với tiếng Anh và tên nước ngoài, có viết hoa và dấu hỏi. Tất cả vẫn chạy trên máy này.
+          đúng hơn nhiều ở từ tiếng Anh và tên nước ngoài, hơn một chút ở tiếng Việt thường, có viết hoa và dấu hỏi. Tất cả vẫn chạy trên máy này.
         </p>
         {fine && <FineModel fine={fine} />}
       </section>

@@ -10,7 +10,7 @@ import { open } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import sherpa from 'sherpa-onnx-node';
-import { timeSentences } from '../apps/desktop/src/main/align.ts';
+import { settle, timeSentences } from '../apps/desktop/src/main/align.ts';
 import { Cohere } from '../apps/desktop/src/main/cohere.ts';
 import type { Chunk, Said } from '../apps/desktop/src/main/cut.ts';
 import { Cutter, sentences } from '../apps/desktop/src/main/cut.ts';
@@ -83,8 +83,9 @@ for (const name of readdirSync(source).filter((file) => file.endsWith('.wav')).s
   const second: Said[] = [];
   for (const [index, chunk] of chunks.entries()) {
     const known = first[index]!.filter(({ text }) => text);
-    const text = known.length > 0 ? await cohere.hear(chunk.samples) : null;
-    second.push(...(text ? timeSentences(tidyWritten(text), known.map((line) => ({ ...line, text: tidySpeech(line.text) })), chunk.startMs, chunk.startMs + chunk.samples.length / 16) : known));
+    const heard = known.length > 0 ? await cohere.hear(chunk.samples) : null;
+    const tidied = known.map((line) => ({ ...line, text: tidySpeech(line.text) }));
+    second.push(...(heard?.text ? timeSentences(tidyWritten(settle(heard, tidied)), tidied, chunk.startMs, chunk.startMs + chunk.samples.length / 16) : known));
   }
   report('chép kỹ', second, performance.now() - started);
 }

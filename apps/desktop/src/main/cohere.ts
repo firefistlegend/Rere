@@ -10,6 +10,12 @@ const END = '<|endoftext|>';
 /** Người nói nhanh mấy cũng không quá chừng này mảnh chữ mỗi giây. Vượt là model đang lặp vô nghĩa. */
 const PIECES_PER_SECOND = 12;
 
+/** Một đoạn vừa nghe. `sure` cho biết model chắc tới đâu, từ 0 đến 1, với từng chữ của `text` (tách theo dấu cách). */
+export interface Heard {
+  text: string;
+  sure: number[];
+}
+
 /** Chép lời bằng Cohere Transcribe 2.0 Nano: chữ có dấu câu, viết hoa, số và từ tiếng Anh. Mỗi lần nghe một đoạn dưới 35 giây. */
 export class Cohere {
   private constructor(
@@ -31,7 +37,7 @@ export class Cohere {
   }
 
   /** Trả về null khi model không tự dừng được, tức là đang bịa hoặc lặp chữ. */
-  async hear(samples: Float32Array): Promise<string | null> {
+  async hear(samples: Float32Array): Promise<Heard | null> {
     const { data, frames } = melSpectrogram(samples);
     const heard = await this.encoder.run({ mel: new ort.Tensor('float32', data, [1, BANDS, frames]) });
     const end = this.pieces.indexOf(END);
@@ -40,7 +46,7 @@ export class Cohere {
     let values: ort.Tensor = new ort.Tensor('float32', new Float32Array(size), CACHE);
     let next = PROMPT.map((piece) => this.pieces.indexOf(piece));
     let offset = 0;
-    const said: number[] = [];
+    const said: Piece[] = [];
     const most = Math.max(32, Math.floor((frames / 100) * PIECES_PER_SECOND));
     while (said.length < most) {
       const out = await this.decoder.run({
@@ -55,28 +61,46 @@ export class Cohere {
       values = out.out_n_layer_self_v_cache!;
       offset += next.length;
       const piece = likeliest(out.logits!.data as Float32Array, this.pieces.length);
-      if (piece === end) return this.spell(said);
+      if (piece.id === end) return this.spell(said);
       said.push(piece);
-      next = [piece];
+      next = [piece.id];
     }
     return null;
   }
 
   /** Ghép các mảnh thành chữ. Ký tự hiếm được model tách thành từng byte dạng `<0xE1>`. */
-  private spell(said: readonly number[]): string {
-    const parts = said.map((id) => {
+  private spell(said: readonly Piece[]): Heard {
+    const words: { bytes: Buffer[]; sure: number }[] = [];
+    for (const { id, chance } of said) {
       const piece = this.pieces[id] ?? '';
+      if (piece.startsWith('<|')) continue;
       const byte = /^<0x([0-9A-F]{2})>$/i.exec(piece);
-      return byte ? Buffer.from(byte[1]!, 'hex') : Buffer.from(piece.startsWith('<|') ? '' : piece);
-    });
-    return Buffer.concat(parts).toString('utf8').replaceAll('▁', ' ').replace(/\s+/g, ' ').trim();
+      const parts = byte ? [Buffer.from(byte[1]!, 'hex')] : piece.split('▁').map((part) => Buffer.from(part));
+      parts.forEach((part, index) => {
+        if (index > 0 || words.length === 0) words.push({ bytes: [], sure: 1 });
+        const word = words.at(-1)!;
+        word.bytes.push(part);
+        // Dấu câu đặt chỗ nào không nói lên chữ nghe đúng hay sai.
+        if (byte || /[\p{L}\p{N}]/u.test(part.toString('utf8'))) word.sure = Math.min(word.sure, chance);
+      });
+    }
+    const spelled = words.map(({ bytes, sure }) => ({ word: Buffer.concat(bytes).toString('utf8').trim(), sure })).filter(({ word }) => word);
+    return { text: spelled.map(({ word }) => word).join(' '), sure: spelled.map(({ sure }) => sure) };
   }
 }
 
-/** Mảnh chữ có điểm cao nhất ở vị trí cuối. */
-function likeliest(logits: Float32Array, size: number): number {
+interface Piece {
+  id: number;
+  chance: number;
+}
+
+/** Mảnh chữ có điểm cao nhất ở vị trí cuối, và xác suất của nó. */
+function likeliest(logits: Float32Array, size: number): Piece {
   const start = logits.length - size;
-  let best = 0;
-  for (let index = 1; index < size; index += 1) if (logits[start + index]! > logits[start + best]!) best = index;
-  return best;
+  let id = 0;
+  for (let index = 1; index < size; index += 1) if (logits[start + index]! > logits[start + id]!) id = index;
+  const top = logits[start + id]!;
+  let total = 0;
+  for (let index = 0; index < size; index += 1) total += Math.exp(logits[start + index]! - top);
+  return { id, chance: 1 / total };
 }

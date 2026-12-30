@@ -62,25 +62,42 @@ App chép hai lượt. **Chép nhanh** (VietASR Zipformer, đi kèm app) chạy 
 
 | Điều kiện | Chép nhanh | Chép kỹ |
 |---|---|---|
-| Nói gần micro | 8,5% | 6,9% |
-| Giả lập ngồi xa: thêm tiếng vọng và tiếng ồn lớn | 23,1% | 19,4% |
-| Tốc độ, 2 luồng CPU, máy đang chạy hai phép đo cùng lúc | nhanh gấp 24 lần thời gian nói | nhanh gấp 5 đến 6 lần |
+| Nói gần micro | 8,5% | 6,0% |
+| Giả lập ngồi xa: thêm tiếng vọng và tiếng ồn lớn | 23,1% | 18,6% |
+| Tốc độ, 2 luồng CPU, máy đang chạy hai phép đo cùng lúc | nhanh gấp 24 đến 41 lần thời gian nói | nhanh gấp 5 đến 8 lần |
 
 Số trước đây ghi ở trang này (11,4% và 24,8%) cao hơn vì tính cả cách viết số là lỗi: "25" so với "hai mươi lăm". Giờ số được đổi ra cách đọc trước khi chấm, xem `doc-so.ts`.
 
-FLEURS là giọng đọc, không phải họp thật. Phần "ngồi xa" là giả lập bằng công thức, không phải thu trong phòng. Các số này chỉ cho biết mức tốt nhất có thể chờ đợi.
+FLEURS là giọng đọc, không phải họp thật. Phần "ngồi xa" là giả lập bằng công thức, không phải thu trong phòng.
+
+**Nói tự nhiên.** 400 câu lấy ngẫu nhiên từ [VietMed](https://huggingface.co/datasets/leduckhai/VietMed) (giấy phép MIT): gọi điện, khám bệnh, talkshow, podcast, giọng ba miền, 42 phút. Mỗi câu nghe riêng, bỏ tiếng đệm "à", "ờ", "ạ" trước khi chấm vì bản chép tay không ghi chúng.
+
+| Loại | Chép nhanh | Chép kỹ |
+|---|---|---|
+| Gọi điện | 8,8% | 7,4% |
+| Khám, tư vấn | 14,5% | 13,2% |
+| Giới thiệu, chẩn đoán | 6,5% | 6,4% |
+| Talkshow | 15,6% | 15,2% |
+| Podcast | 8,7% | 8,2% |
+| **Tất cả** | **11,1%** | **10,4%** |
+
+Với tiếng Việt nói thường, chép kỹ chỉ hơn một chút. Lợi ích lớn nằm ở từ nước ngoài, xem bảng dưới. Bản chép tay của VietMed cũng có lỗi, nên các số này cao hơn mức sai thật. Cả hai bộ đều chưa có cảnh nhiều người nói chen nhau trong một phòng họp.
+
+**Ghép hai bản.** Hai model sai ở những chỗ khác nhau. Khi hai bản khác nhau ở một cụm tối đa 2 chữ và model chép kỹ chắc dưới 80%, app lấy chữ của bản chép nhanh (`settle` trong `align.ts`). Nhờ vậy lỗi trên 400 câu giảm từ 10,7% còn 10,4%, trên 34 câu nhiều từ nước ngoài giảm từ 8,5% còn 8,0%. Luật được chọn sau khi thử nhiều mức trên chính các câu này, nên mức giảm trên bản ghi khác có thể nhỏ hơn.
 
 ### Chọn model
 
-So trên 30 câu của FLEURS (935 chữ), mỗi câu nghe riêng. Phần "ngồi xa" ở đây giả lập nhẹ hơn bảng trên. Cột từ nước ngoài đếm trên 34 câu khác có nhiều tên riêng và từ tiếng Anh (116 từ).
+Từng model chạy một mình, chưa ghép. "Gần micro" và "ngồi xa" là 30 câu của FLEURS (935 chữ), phần "ngồi xa" ở đây giả lập nhẹ hơn bảng trên. "Nói tự nhiên" là 40 câu trong 400 câu VietMed (845 chữ). Cột từ nước ngoài đếm trên 34 câu FLEURS khác có nhiều tên riêng và từ tiếng Anh (116 từ).
 
-| Model | Gần micro | Ngồi xa | Đúng từ nước ngoài | Tốc độ | Giấy phép |
-|---|---|---|---|---|---|
-| VietASR Zipformer int8 (chép nhanh) | 6,8% | 12,6% | 16% | 38 lần | Apache 2.0 |
-| Cohere Transcribe 2.0 Nano int8 (chép kỹ) | 6,6% | 10,4% | 53% | 8 đến 11 lần | Apache 2.0 |
-| Zipformer-30M của hynt | 7,3% | 12,2% | chưa đo | 45 lần | CC BY-NC-ND, không dùng cho công việc được |
-| Qwen3-ASR 0.6B int8 | 11,3% | 30,4% | 41% | 3 lần | Apache 2.0 |
-| Whisper large-v3-turbo | 9,9% | 23,6% | chưa đo | 2 lần | MIT |
+| Model | Gần micro | Ngồi xa | Nói tự nhiên | Đúng từ nước ngoài | Tốc độ | Giấy phép |
+|---|---|---|---|---|---|---|
+| VietASR Zipformer int8 (chép nhanh) | 6,8% | 12,6% | 11,8% | 16% | 38 lần | Apache 2.0 |
+| Cohere Transcribe 2.0 Nano int8 (chép kỹ) | 6,6% | 10,4% | 10,9% | 53% | 6 đến 11 lần | Apache 2.0 |
+| Zipformer-30M của hynt | 7,3% | 12,2% | chưa đo | chưa đo | 45 lần | CC BY-NC-ND, không dùng cho công việc được |
+| Qwen3-ASR 0.6B int8 | 11,3% | 30,4% | 18,1% | 41% | 2 đến 3 lần | Apache 2.0 |
+| Whisper large-v3-turbo int8 | 9,9% | 23,6% | 56,7% | chưa đo | 2 lần | MIT |
+
+Whisper sai nhiều ở phần nói tự nhiên vì gặp đoạn ngắn thì nó bịa hẳn câu khác, ví dụ "Hãy subscribe cho kênh Ghiền Mì Gõ".
 
 Không đo Gipformer và VietNote-Zipformer: cả hai được công bố là tốt cho tiếng Việt, nhưng giấy phép của model cấm dùng cho mục đích thương mại.
 

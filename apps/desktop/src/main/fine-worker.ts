@@ -6,7 +6,7 @@ import { Readable } from 'node:stream';
 import { tidyWritten } from '@rere/core';
 import { extract } from 'tar';
 import unbzip2 from 'unbzip2-stream';
-import { timeSentences } from './align.ts';
+import { settle, timeSentences } from './align.ts';
 import { Cohere } from './cohere.ts';
 import type { Chunk, Said } from './cut.ts';
 import { Cutter } from './cut.ts';
@@ -84,9 +84,9 @@ async function hear(id: string, chunk: Chunk, quick: readonly Said[], terms: Rea
   const toMs = fromMs + (chunk.samples.length / RATE) * 1000;
   const known = quick.filter(({ startMs, endMs }) => (startMs + endMs) / 2 >= fromMs && (startMs + endMs) / 2 < toMs);
   // Bản chép nhanh không nghe thấy lời nào thì thôi: loại model này hay bịa ra chữ từ tiếng ồn.
-  const text = known.length > 0 ? await cohere!.hear(chunk.samples) : null;
+  const heard = known.length > 0 ? await cohere!.hear(chunk.samples) : null;
   const count = (line: string) => line.split(/\s+/).filter(Boolean).length;
   const expected = known.reduce((sum, { text: line }) => sum + count(line), 0);
-  const believable = text !== null && text !== '' && count(text) <= expected * TOO_LONG + SPARE_WORDS;
-  send({ type: 'piece', id, fromMs, toMs, said: believable ? timeSentences(tidyWritten(text), known, fromMs, toMs, terms) : [] });
+  const believable = heard !== null && heard.text !== '' && count(heard.text) <= expected * TOO_LONG + SPARE_WORDS;
+  send({ type: 'piece', id, fromMs, toMs, said: believable ? timeSentences(tidyWritten(settle(heard, known, terms)), known, fromMs, toMs, terms) : [] });
 }

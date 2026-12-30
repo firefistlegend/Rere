@@ -1,4 +1,5 @@
-import { fold } from '@rere/core';
+import { fold, upperFirst } from '@rere/core';
+import type { Heard } from './cohere.ts';
 import type { Said } from './cut.ts';
 
 /** Câu ngắn hơn chừng này chữ, như "Vâng." hay "Dạ đúng.", được gộp với câu bên cạnh. */
@@ -7,6 +8,42 @@ const SHORTEST_MS = 300;
 /** Bản chép kỹ có khi không chấm câu. Khi đó tách ở chỗ người nói nghỉ rõ, hoặc ở mọi chỗ nghỉ nếu câu đã quá dài. */
 const PAUSE_MS = 700;
 const LONG = 28;
+
+/** Model chép kỹ chắc dưới mức này thì coi như đang đoán. Mức này đo trên hội thoại thật, xem evals/README.md. */
+const GUESSING = 0.8;
+/** Chỉ đổi cụm ngắn. Cụm dài khác hẳn nhau thì bản chép nhanh cũng thường sai. */
+const SWAP = 2;
+const FILLERS = new Set(['à', 'á', 'ạ', 'ấ', 'ấy', 'đấy', 'ậm', 'ầm', 'ha', 'ô', 'ồ', 'ơ', 'ờ', 'ờm', 'ớ', 'ư', 'ừ', 'ừm', 'ưm', 'ý']);
+/** Một tiếng viết đúng kiểu tiếng Việt, đã bỏ dấu. Chữ không khớp là từ nước ngoài, thứ mà bản chép nhanh không viết được. */
+const SYLLABLE = /^(ngh|ng|nh|ch|gh|gi|kh|ph|th|tr|qu|[bcdghklmnprstvx])?(uye|uya|uyu|uy|ieu|yeu|oai|oay|oeo|uoi|uou|uay|uao|ie|ye|uo|ua|ue|oa|oe|oo|ia|iu|ai|ao|au|ay|eo|eu|oi|ui|uu|[aeiouy])(ch|ng|nh|[cmnpt])?$/;
+
+/**
+ * Hai model sai ở những chỗ khác nhau. Chỗ nào hai bản khác nhau mà model chép kỹ không chắc thì lấy chữ của bản chép nhanh:
+ * "tay mũi họng" thành "tai mũi họng". Số, từ nước ngoài, tiếng đệm và từ của cuộc họp (`terms`) thì không đổi.
+ */
+export function settle({ text, sure }: Heard, quick: readonly Pick<Said, 'text'>[], terms: ReadonlySet<string> = new Set()): string {
+  const written = text.split(' ');
+  const heard = quick.flatMap(({ text: line }) => line.split(/\s+/).filter(Boolean).map(plain));
+  const mine = written.map(plain);
+  const swappable = (word: string) => SYLLABLE.test(fold(word)) && !FILLERS.has(word);
+  const pairs = match(mine, heard, (a, b) => (a === b ? 0 : fold(a) === fold(b) ? 0.5 : 1));
+  const same = pairs.flatMap((pair, index) => (pair >= 0 && heard[pair] === mine[index] ? [[index, pair] as const] : []));
+  const out: string[] = [];
+  let [from, heardFrom] = [0, 0];
+  for (const [to, heardTo] of [...same, [mine.length, heard.length] as const]) {
+    const old = written.slice(from, to);
+    const other = heard.slice(heardFrom, heardTo);
+    const short = old.length > 0 && other.length > 0 && old.length <= SWAP && other.length <= SWAP;
+    const unsure = Math.min(...sure.slice(from, to)) < GUESSING && !mine.slice(from, to).some((word) => terms.has(word));
+    if (short && unsure && [...mine.slice(from, to), ...other].every(swappable)) {
+      const end = /[^\p{L}\p{N}]*$/u.exec(old.at(-1)!)![0];
+      out.push(other.map((word, index) => (/^\P{L}*\p{Lu}/u.test(old[index] ?? '') ? upperFirst(word) : word)).join(' ') + end);
+    } else out.push(...old);
+    if (to < mine.length) out.push(written[to]!);
+    [from, heardFrom] = [to + 1, heardTo + 1];
+  }
+  return out.join(' ');
+}
 
 /**
  * Model chép kỹ viết chữ tốt hơn nhưng không nói câu nào ở giây thứ mấy. Bản chép nhanh thì biết giờ,
@@ -75,9 +112,9 @@ function nearly(a: string, b: string): boolean {
 const keyOf = (word: string) => fold(word).replace(/[^\p{L}\p{N}%]/gu, '');
 
 /** Ghép từng chữ của `a` với một chữ của `b` theo đúng thứ tự, sao cho ít phải sửa nhất. -1 là không có chữ tương ứng. */
-function match(a: readonly string[], b: readonly string[]): number[] {
+function match(a: readonly string[], b: readonly string[], price = (x: string, y: string): number => (x === y ? 0 : 1)): number[] {
   const cost = Array.from({ length: a.length + 1 }, (_, row) => Array.from({ length: b.length + 1 }, (_, column) => (row === 0 ? column : column === 0 ? row : 0)));
-  const change = (row: number, column: number) => cost[row - 1]![column - 1]! + (a[row - 1] === b[column - 1] ? 0 : 1);
+  const change = (row: number, column: number) => cost[row - 1]![column - 1]! + price(a[row - 1]!, b[column - 1]!);
   for (let row = 1; row <= a.length; row += 1) {
     for (let column = 1; column <= b.length; column += 1) {
       cost[row]![column] = Math.min(change(row, column), cost[row - 1]![column]! + 1, cost[row]![column - 1]! + 1);
