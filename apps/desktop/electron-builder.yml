@@ -36,6 +36,9 @@ asarUnpack:
 extraResources:
   - from: tai-nguyen/chep-loi
     to: chep-loi
+  # Bộ chép lời đang thử, do scripts/tinyasr.ts biên dịch cho đúng máy đang đóng gói.
+  - from: tai-nguyen/tinyasr
+    to: tinyasr
   - from: giay-phep
     to: giay-phep
   - from: ../../THIRD-PARTY.md

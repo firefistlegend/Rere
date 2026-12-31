@@ -12,7 +12,7 @@ const listen = (channel: string) => (listener: (payload: never) => void) => {
 
 const names = [
   'boot', 'listMeetings', 'openDoc', 'commit', 'deleteMeeting', 'pickFiles', 'copyFiles', 'openAttachment', 'brokenAttachments',
-  'copyRecap', 'exportRecap', 'showBar', 'hideBar', 'resizeBar', 'aiStatus', 'aiUse', 'aiPause', 'aiPickFile', 'recordStatus', 'recordAllow', 'recordBegin',
+  'copyRecap', 'exportRecap', 'showBar', 'hideBar', 'resizeBar', 'aiStatus', 'aiUse', 'aiPause', 'aiPickFile', 'recordStatus', 'recordUse', 'recordAllow', 'recordBegin',
   'recordWrite', 'recordEnd', 'recordStop', 'removeRecording', 'fineStatus', 'fineUse', 'finePause', 'fineRun', 'backup', 'backupAt', 'restore',
 ] as const;
 

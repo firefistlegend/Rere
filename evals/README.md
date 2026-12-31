@@ -103,6 +103,34 @@ Không đo Gipformer và VietNote-Zipformer: cả hai được công bố là t�
 
 Ghép các đoạn ngắn thành đoạn 28 giây trước khi chép kỹ không giúp đúng hơn (13,4% so với 13,1% trên 6 phút), nên app giữ nguyên bộ cắt câu.
 
+### Thử TinyASR
+
+[TinyASR](https://github.com/dkaraush/tinyasr) (Apache 2.0) đang được thử thay VietASR ở lượt chép nhanh. Model 41 MB, tự viết hoa, chấm câu và cho giờ từng chữ. Tỉ lệ chữ sai, đo qua đúng mã của app:
+
+| Điều kiện | VietASR | TinyASR | VietASR rồi chép kỹ | TinyASR rồi chép kỹ |
+|---|---|---|---|---|
+| Nói gần micro (18 phút FLEURS) | 8,5% | 6,9% | 6,0% | 5,9% |
+| Giả lập ngồi xa (18 phút FLEURS) | 23,1% | 22,8% | 18,6% | 20,7% |
+
+Ở phần ngồi xa, chép kỹ sau TinyASR có số xấu hơn vì TinyASR để trống những đoạn không nghe rõ, và app không chép kỹ đoạn trống. Các đoạn đó khi chép kỹ ra toàn câu vô nghĩa ("Xem hết sức phát triển của xe buýt khi người đứng ở con sông…"), chỉ đúng lác đác vài chữ, nên để trống vẫn hơn.
+
+Chạy một mình trên các bộ khác, cùng cách chấm:
+
+| Bộ thử | VietASR | TinyASR |
+|---|---|---|
+| Nói tự nhiên, 400 câu VietMed | 11,1% | 13,3% |
+| Như trên, không tính chữ thừa thiếu ở hai đầu clip | 6,7% | 6,4% |
+| 34 câu nhiều từ nước ngoài | 14,5% | 12,1% |
+| Đúng từ nước ngoài (116 từ) | 16% | 29% |
+
+Clip của VietMed bị cắt ngang câu, nên TinyASR hay sai ở chữ đầu và chữ cuối. Bản ghi họp dài thì ít gặp chuyện này. Hai dòng cuối và dòng "không tính hai đầu" đo với mức lọc tiếng nói gốc.
+
+**Mức lọc tiếng nói.** TinyASR chỉ nghe chỗ mà bộ lọc cho là có tiếng người. Hạ mức từ 0,5 xuống 0,15 thì phần ngồi xa giảm từ 24,1% còn 22,8%, phần nói gần đổi từ 6,7% thành 6,9%. Ba loại tiếng ồn không có người nói vẫn không sinh ra chữ nào.
+
+**Tốc độ**, 2 luồng: nhanh gấp 16 lần thời gian nói trên máy đo, gấp 14 lần nếu CPU chỉ có AVX2, gấp 4 lần với CPU rất cũ. VietASR nhanh hơn, 38 đến 57 lần.
+
+**Báo trước tên riêng và từ trong agenda** cho TinyASR giúp quá ít (đúng 29% lên 32% từ nước ngoài). Báo mạnh hơn thì đúng 40% nhưng các chữ khác sai nhiều hơn, nên app không dùng.
+
 Đo trên bản ghi của nhóm: đặt từng cặp `hop-1.wav` (16 kHz, một kênh, 16 bit) và `hop-1.txt` (chép tay) vào `evals/private/ghi-am`, rồi chạy:
 
 ```bash
@@ -110,10 +138,14 @@ npm run chep-loi -w @rere/desktop
 ```
 
 ```bash
+npm run tinyasr -w @rere/desktop
+```
+
+```bash
 npm run chep-loi -w @rere/evals -- evals/private/ghi-am --ky --show
 ```
 
-Lệnh đầu tải bộ chép lời 60 MB, chỉ cần chạy một lần. `--ky` đo thêm lượt chép kỹ, dùng model app đã tải khi bật Chép kỹ trong Cài đặt; bỏ đi nếu chưa bật. Đổi file từ điện thoại sang đúng khuôn: `ffmpeg -i hop.m4a -ar 16000 -ac 1 -c:a pcm_s16le hop-1.wav`.
+Hai lệnh đầu lấy VietASR (60 MB) và TinyASR (39 MB, cần có Rust để biên dịch), chỉ cần chạy một lần. Lệnh cuối đo TinyASR; thêm `--viet` để đo VietASR. `--ky` đo thêm lượt chép kỹ, dùng model app đã tải khi bật Chép kỹ trong Cài đặt; bỏ đi nếu chưa bật. Đổi file từ điện thoại sang đúng khuôn: `ffmpeg -i hop.m4a -ar 16000 -ac 1 -c:a pcm_s16le hop-1.wav`.
 
 ## Đo trên ghi chú thật
 

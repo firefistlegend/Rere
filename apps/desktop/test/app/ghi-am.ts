@@ -40,10 +40,39 @@ try {
     console.log(`        ${text.replace(/\n+/g, ' / ')}`);
     assert.match(fold(text), /ngan sach la 20 trieu/);
     assert.match(fold(text), /bao gia kho/);
+    assert.match(text, /miền Trung/, 'TinyASR phải viết hoa tên riêng');
+    assert.match(text, /\?/, 'TinyASR phải có dấu hỏi');
     await page.screenshot({ path: join(shots, 'ghi-1-loi-thoai.png') });
     await page.getByRole('button', { name: 'Đóng', exact: true }).click();
     assert.notEqual(await page.getByLabel('Ngày giờ họp').inputValue(), '', 'giờ họp phải lấy theo file');
     copyFileSync(files().find((path) => path.endsWith('.wav'))!, mic);
+  });
+
+  await step('Đổi bộ chép lời trong Cài đặt: file sau được chép bằng VietASR, rồi đổi lại được', async () => {
+    const id = () => page.evaluate(async () => (await window.rere.listMeetings()).toSorted((a, b) => b.createdAt - a.createdAt)[0]!.id);
+    const first = await id();
+    const pick = async (name: string) => {
+      await page.getByLabel('Về danh sách').click();
+      await page.getByLabel('Cài đặt').click();
+      const row = page.locator('.model li', { hasText: name });
+      await row.getByRole('button', { name: `Dùng ${name}` }).click();
+      await row.getByText('Đang dùng').waitFor();
+      await page.screenshot({ path: join(shots, `ghi-1b-${name}.png`) });
+      await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+    };
+    await pick('VietASR');
+    await page.getByLabel('Chọn file ghi âm').setInputFiles(SAMPLE);
+    await page.getByRole('button', { name: 'Xem lời thoại' }).waitFor(HEARING);
+    await page.getByText('Đang chép lời').waitFor({ state: 'detached', ...HEARING });
+    await page.getByRole('button', { name: 'Xem lời thoại' }).click();
+    const text = await page.locator('.loi-thoai').innerText();
+    await page.getByRole('button', { name: 'Đóng', exact: true }).click();
+    assert.match(fold(text), /ngan sach la 20 trieu/);
+    assert.doesNotMatch(text, /[?]|miền Trung/, 'VietASR không viết hoa và không chấm câu');
+    await pick('TinyASR');
+    await page.evaluate(async (meeting) => window.rere.deleteMeeting(meeting), await id());
+    assert.equal(await id(), first);
+    await page.getByRole('button', { name: /hop-mau/ }).first().click();
   });
 
   await step('Nghe lại được bản ghi, tua được tới giữa', async () => {

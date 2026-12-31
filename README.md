@@ -55,6 +55,7 @@ Bộ cài chưa được ký bằng chứng thư trả phí nên máy sẽ cản
 ## Ghi âm và chép lời: giới hạn cần biết
 
 - **Lời thoại có lỗi.** Trên mẫu gọi điện, khám bệnh, talkshow và podcast, bản chép nhanh sai khoảng 11% số chữ; giả lập người ngồi xa trong phòng ồn thì sai khoảng 23%. Chưa đo cảnh nhiều người nói chen nhau, có thể sai nhiều hơn. Luôn nghe lại trước khi ghi một con số hay một cái tên. Số liệu đầy đủ ở [evals/README.md](evals/README.md).
+- **Bản này đang thử bộ chép nhanh mới, TinyASR.** Nó tự viết hoa, chấm câu và đúng hơn VietASR (bộ cũ) khi nói gần micro. Chỗ không nghe rõ thì để trống thay vì đoán. Đổi lại bộ cũ ở Cài đặt, mục Chép lời trong lúc họp. TinyASR không chạy được trên máy nào thì app tự dùng VietASR và báo trong Cài đặt. Các con số ở trên và ở dưới là của VietASR; so sánh hai bộ ở [evals/README.md](evals/README.md#thử-tinyasr).
 - **Bản chép nhanh gần như không viết đúng từ tiếng Anh** (16% trên mẫu thử). Họp hay dùng tiếng Anh thì nên bật **Chép kỹ** trong Cài đặt: đúng khoảng một nửa số từ nước ngoài. Với tiếng Việt thường thì chỉ hơn một chút: sai khoảng 10% khi nói chuyện, 19% khi ngồi xa. Cần tải 516 MB, máy từ 8 GB RAM, và khoảng 7 đến 15 phút cho mỗi giờ ghi. Trên Mac cần macOS 13.4 trở lên. Model này có khi bỏ dấu chấm cuối câu.
 - **Không biết ai đang nói.** App chỉ nhận ra người khi tên họ được nói trong câu.
 - **"Nghe thấy, chưa ghi" dựa vào quy tắc**, bắt các cách nói quen như "chốt là", "gửi trước thứ sáu", "đang thiếu". Ý nói vòng vo có thể bị bỏ sót; toàn bộ lời thoại vẫn xem lại được.
@@ -93,7 +94,7 @@ App gợi ý Gemma 4 E4B cho máy 16 GB và Gemma 4 E2B cho máy 8 GB. Máy dư�
 
 ## Dành cho người phát triển
 
-Cần Node.js 22.12 trở lên.
+Cần Node.js 22.12 trở lên, Git, và [Rust](https://rustup.rs) để biên dịch TinyASR trong lần chạy đầu.
 
 ```bash
 npm install

@@ -92,11 +92,12 @@ async function main() {
     publish: (status) => broadcast('ai-status', status),
   });
 
+  const resources = app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'tai-nguyen');
   const recordings = new Recordings({
     store,
     clock,
     files,
-    modelDir: join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'tai-nguyen'), 'chep-loi'),
+    modelDirs: { tinyasr: join(resources, 'tinyasr'), vietasr: join(resources, 'chep-loi') },
     workerPath: join(import.meta.dirname, 'asr-worker.js'),
     save: (changes) => save(changes),
     publish: (status) => {
@@ -215,6 +216,7 @@ async function main() {
       if (picked.filePaths[0]) await ai.use(picked.filePaths[0]);
     },
     recordStatus: async () => recordings.status(),
+    recordUse: async (model) => recordings.use(model),
     recordAllow: async () => {
       if (process.platform !== 'darwin') return null;
       if (await systemPreferences.askForMediaAccess('microphone')) return null;

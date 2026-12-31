@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptSegment, addNote, addRecording, addSegment, buildRecap, clipOfNote, clipOfSegment, dismissSegment, get, goToTopic, list, refineSegments, saidIn, segmentsOf,
-  setMeeting, sortNote, termsOf, tidySpeech, tidyWritten,
+  setMeeting, sortNote, splitAt, termsOf, tidySpeech, tidyWritten,
 } from '../src/index.ts';
 import { meeting, T0, TODAY } from './helpers.ts';
 
@@ -104,6 +104,20 @@ describe('Bản ghi âm trong cuộc họp', () => {
     expect(terms).not.toContain('là');
   });
 
+  it('bản chép nhanh đã có dấu câu và chữ hoa thì giữ nguyên cách viết', () => {
+    const m = recorded();
+    const add = (text: string, written?: boolean) => addSegment(m.ed, { recordingId: m.id, startMs: 0, endMs: 1000, text, written });
+    const said = (id: string) => saidIn(m.ed.doc, get(m.ed.doc, 'segment', id)!);
+    expect(said(add('Ở Đà Nẵng thuê kho của Jakarta?', true))).toBe('Ở Đà Nẵng thuê kho của Jakarta?');
+    expect(said(add('Ở ĐÀ NẴNG'))).toBe('Ở đà nẵng');
+  });
+
+  it('chỉ tách câu khi mốc nằm hẳn bên trong', () => {
+    const said = { startMs: 1000, endMs: 5000, text: 'một hai ba bốn' };
+    expect(splitAt(said, 3000)).toEqual([{ startMs: 1000, endMs: 3000, text: 'một hai' }, { startMs: 3000, endMs: 5000, text: 'ba bốn' }]);
+    for (const at of [0, 1000, 1400, 4700, 9000]) expect(splitAt(said, at)).toEqual([said]);
+  });
+
   describe('Thay bằng bản chép kỹ', () => {
     function quick() {
       const m = recorded();
@@ -145,6 +159,19 @@ describe('Bản ghi âm trong cuộc họp', () => {
       const rows = segmentsOf(m.ed.doc);
       expect(rows).toHaveLength(5);
       expect(rows[0]!.topicId).toBe(rows[1]!.topicId);
+    });
+
+    it('câu vắt qua mép quãng đang thay thì phần nằm ngoài vẫn còn chữ, kể cả khi đã nhận vào ghi chú', () => {
+      const m = recorded();
+      const id = addSegment(m.ed, { recordingId: m.id, startMs: 1000, endMs: 9000, text: 'Anh Minh gửi báo giá kho cho khách.', written: true });
+      const noteId = acceptSegment(m.ed, id, 'Minh gửi báo giá', 'next_step')!;
+      refineSegments(m.ed, m.id, 0, 4000, [{ startMs: 1000, endMs: 4000, text: 'Anh Minh gửi' }]);
+      expect(segmentsOf(m.ed.doc).map((row) => saidIn(m.ed.doc, row))).toEqual(['Anh Minh gửi', 'báo giá kho cho khách.']);
+      const alive = segmentsOf(m.ed.doc);
+      expect(alive.map((row) => row.review)).toEqual(['nhan', 'nhan']);
+      expect(alive.map((row) => row.id)).toContain(get(m.ed.doc, 'note', noteId)!.segmentId);
+      refineSegments(m.ed, m.id, 4000, 12_000, [{ startMs: 4000, endMs: 9000, text: 'báo giá kho cho khách trước thứ 6.' }]);
+      expect(segmentsOf(m.ed.doc).map((row) => row.text)).toEqual(['Anh Minh gửi', 'báo giá kho cho khách trước thứ 6.']);
     });
 
     it('model không nghe ra gì thì giữ nguyên bản chép nhanh', () => {

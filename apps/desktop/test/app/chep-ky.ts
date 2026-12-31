@@ -39,7 +39,7 @@ try {
     await page.getByText('Đang chép lời').waitFor({ state: 'detached', ...HEARING });
     const rows = await lines();
     console.log(`        chép nhanh: ${rows.join(' / ')}`);
-    assert.ok(rows.length > 2 && rows.every((row) => !/[.?!]$/.test(row)));
+    assert.ok(rows.length > 2);
     assert.equal(await page.getByRole('button', { name: 'Chép kỹ', exact: true }).count(), 0, 'chưa bật thì không có nút');
     await page.getByRole('textbox', { name: 'Outcome bắt buộc' }).fill('Chốt ngân sách');
     await page.getByRole('button', { name: 'Bắt đầu họp' }).click();
@@ -89,7 +89,6 @@ try {
     console.log(`        chép kỹ: ${rows.join(' / ')}`);
     await page.screenshot({ path: join(shots, 'ky-2-loi-thoai.png') });
     await page.getByRole('button', { name: 'Đóng', exact: true }).click();
-    // Bản chép nhanh không có dấu câu và không viết hoa tên, trừ tên người dự.
     const text = rows.join(' ');
     assert.match(text, /chốt ngân sách là 20 triệu/i);
     assert.match(text, /Anh Minh gửi báo giá/);

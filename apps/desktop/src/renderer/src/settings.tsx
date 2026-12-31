@@ -1,12 +1,13 @@
 import { FINE_SPEECH } from '@rere/ai';
-import type { AiStatus, FineStatus } from '../../shared/api.ts';
+import type { AiStatus, FineStatus, RecordStatus } from '../../shared/api.ts';
 import { sizeText } from './format.ts';
-import { api, attempt, backUp, toast, useAi, useFine } from './state.ts';
+import { api, attempt, backUp, toast, useAi, useFine, useRecordStatus } from './state.ts';
 import { Button, Modal } from './ui.tsx';
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const ai = useAi();
   const fine = useFine();
+  const record = useRecordStatus();
   const restore = async () => {
     const result = await attempt(api.restore());
     if (result) toast(`Đã nhận lại ${result.meetings} cuộc họp`);
@@ -20,6 +21,11 @@ export function Settings({ onClose }: { onClose: () => void }) {
           miễn phí, không cần mạng, ghi chú không rời khỏi máy.
         </p>
         {ai && <Models ai={ai} />}
+      </section>
+      <section>
+        <h3>Chép lời trong lúc họp</h3>
+        <p>Hai bộ đều đi kèm app và chạy ngay trên máy này. Bộ được chọn dùng cho các bản ghi từ lúc này trở đi.</p>
+        {record && <QuickModels record={record} />}
       </section>
       <section>
         <h3>Chép kỹ lời thoại</h3>
@@ -38,6 +44,37 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </div>
       </section>
     </Modal>
+  );
+}
+
+const QUICK = [
+  { id: 'tinyasr', name: 'TinyASR', tag: 'Đang thử', note: 'Tự viết hoa và chấm câu, đúng hơn ở tên riêng và từ nước ngoài. Chỗ không nghe rõ thì để trống.' },
+  { id: 'vietasr', name: 'VietASR', tag: null, note: 'Bộ cũ. Nghe nhanh hơn, không có dấu câu, hay viết sai từ nước ngoài.' },
+] as const;
+
+function QuickModels({ record }: { record: RecordStatus }) {
+  return (
+    <>
+      <ul className="model">
+        {QUICK.map(({ id, name, tag, note }) => (
+          <li key={id} className={record.model === id ? 'dang' : ''}>
+            <div>
+              <strong>
+                {name} {tag && <em>{tag}</em>}
+              </strong>
+              <span>{note}</span>
+              {record.model === id && <small className="chay">Đang dùng</small>}
+            </div>
+            {record.model !== id && (
+              <Button small onClick={() => void attempt(api.recordUse(id))}>
+                Dùng {name}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {record.refused && <p className="loi">TinyASR không chạy được trên máy này ({record.refused}), nên app đang dùng VietASR.</p>}
+    </>
   );
 }
 

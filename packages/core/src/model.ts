@@ -164,6 +164,8 @@ export interface Segment extends Base {
   review: 'nhan' | 'bo' | null;
   /** Chữ do lượt chép kỹ viết: đã có sẵn dấu câu, chữ hoa và số. */
   fine?: boolean;
+  /** Bản chép nhanh đã có sẵn dấu câu và chữ hoa. */
+  written?: boolean;
 }
 
 export interface Tables {

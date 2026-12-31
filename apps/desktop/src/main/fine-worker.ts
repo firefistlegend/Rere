@@ -6,7 +6,7 @@ import { Readable } from 'node:stream';
 import { tidyWritten } from '@rere/core';
 import { extract } from 'tar';
 import unbzip2 from 'unbzip2-stream';
-import { settle, timeSentences } from './align.ts';
+import { settle, timeSentences, within } from './align.ts';
 import { Cohere } from './cohere.ts';
 import type { Chunk, Said } from './cut.ts';
 import { Cutter } from './cut.ts';
@@ -82,7 +82,7 @@ async function refine({ id, path, fromMs, bytes, quick, terms }: Extract<ToFine,
 async function hear(id: string, chunk: Chunk, quick: readonly Said[], terms: ReadonlySet<string>): Promise<void> {
   const fromMs = chunk.startMs;
   const toMs = fromMs + (chunk.samples.length / RATE) * 1000;
-  const known = quick.filter(({ startMs, endMs }) => (startMs + endMs) / 2 >= fromMs && (startMs + endMs) / 2 < toMs);
+  const known = within(quick, fromMs, toMs);
   // Bản chép nhanh không nghe thấy lời nào thì thôi: loại model này hay bịa ra chữ từ tiếng ồn.
   const heard = known.length > 0 ? await cohere!.hear(chunk.samples) : null;
   const count = (line: string) => line.split(/\s+/).filter(Boolean).length;

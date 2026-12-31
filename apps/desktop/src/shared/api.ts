@@ -1,4 +1,5 @@
 import type { Change, MeetingDoc, Recording } from '@rere/core';
+import type { SpeechModel } from '../main/ears.ts';
 
 /** Một dòng trong danh sách cuộc họp. */
 export interface MeetingSummary {
@@ -58,6 +59,10 @@ export interface RecordStatus {
   live: { id: string; meetingId: string } | null;
   engine: 'off' | 'loading' | 'ready' | 'error';
   message: string | null;
+  /** Bộ chép lời đang dùng trong lúc họp. */
+  model: SpeechModel;
+  /** Lý do TinyASR không chạy được trên máy này, khi app phải chuyển sang VietASR. */
+  refused: string | null;
   /** Đã nghe tới mili giây thứ mấy, theo mã bản ghi. Chỉ có với bản ghi đang chép lời. */
   heardMs: Record<string, number>;
 }
@@ -102,6 +107,8 @@ export interface RereApi {
   aiPause(): Promise<void>;
   aiPickFile(): Promise<void>;
   recordStatus(): Promise<RecordStatus>;
+  /** Chọn bộ chép lời dùng trong lúc họp. */
+  recordUse(model: SpeechModel): Promise<void>;
   /** Xin quyền dùng micro của hệ điều hành. Trả về câu báo lỗi khi không được. */
   recordAllow(): Promise<string | null>;
   recordBegin(meetingId: string, fields: NewRecording): Promise<string>;

@@ -10,3 +10,6 @@ evals/private/
 apps/desktop/test-results/
 # Bộ chép lời, tải về khi đóng gói
 apps/desktop/tai-nguyen/
+# Mã nguồn TinyASR lấy về khi đóng gói, và kết quả biên dịch
+apps/desktop/native/tinyasr/nguon/
+apps/desktop/native/tinyasr/target/

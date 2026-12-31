@@ -1,0 +1,3 @@
+# Gộp luôn thư viện C của Microsoft vào file, để máy Windows chưa cài Visual C++ Redistributable vẫn chạy.
+[target.'cfg(target_env = "msvc")']
+rustflags = ["-C", "target-feature=+crt-static"]

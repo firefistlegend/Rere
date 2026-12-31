@@ -24,7 +24,7 @@ export function segmentsOf(doc: MeetingDoc, recordingId?: string): Segment[] {
 
 /** Chữ của một câu, viết hoa tên theo danh sách người dự hiện tại: người dự có thể được thêm sau khi đã chép lời. */
 export function saidIn(doc: MeetingDoc, segment: Segment): string {
-  return segment.fine ? segment.text : tidySpeech(segment.text, list(doc, 'person'));
+  return segment.fine || segment.written ? segment.text : tidySpeech(segment.text, list(doc, 'person'));
 }
 
 export function recordingsOf(doc: MeetingDoc): Recording[] {
@@ -43,10 +43,27 @@ export function addRecording(ed: Editor, fields: Pick<Recording, 'source' | 'tit
 }
 
 /** Thêm một câu vừa chép lời. Chỉ bản ghi trực tiếp mới biết câu đó được nói ở topic nào. */
-export function addSegment(ed: Editor, fields: Pick<Segment, 'recordingId' | 'startMs' | 'endMs' | 'text'>): string {
+export function addSegment(ed: Editor, fields: Pick<Segment, 'recordingId' | 'startMs' | 'endMs' | 'text' | 'written'>): string {
   const live = get(ed.doc, 'recording', fields.recordingId)?.durationMs === null;
   const meeting = meetingOf(ed.doc);
   return ed.create('segment', { ...fields, topicId: live && !meeting.endedAt ? meeting.currentTopicId : null, review: null });
+}
+
+type Span = Pick<Segment, 'startMs' | 'endMs' | 'text'>;
+
+/** Phần câu nằm ở mỗi bên phải dài hơn chừng này thì mới đáng tách. */
+const PART_MS = 500;
+
+/** Tách một câu tại một thời điểm, coi như các chữ được nói đều nhau. Mốc nằm sát đầu, sát cuối hoặc ngoài câu thì giữ nguyên. */
+export function splitAt({ startMs, endMs, text }: Span, atMs: number): Span[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const each = (endMs - startMs) / words.length;
+  const count = Math.round((atMs - startMs) / each);
+  if (atMs - startMs < PART_MS || endMs - atMs < PART_MS || count < 1 || count >= words.length) return [{ startMs, endMs, text }];
+  return [
+    { startMs, endMs: atMs, text: words.slice(0, count).join(' ') },
+    { startMs: atMs, endMs, text: words.slice(count).join(' ') },
+  ];
 }
 
 const DECISION_WORDS = ['chốt', 'duyệt', 'thống', 'nhất'];
@@ -67,6 +84,17 @@ export function termsOf(doc: MeetingDoc): string[] {
 export function refineSegments(ed: Editor, recordingId: string, fromMs: number, toMs: number, said: readonly Pick<Segment, 'startMs' | 'endMs' | 'text'>[]): void {
   if (said.length === 0) return;
   const middle = (part: Pick<Segment, 'startMs' | 'endMs'>) => (part.startMs + part.endMs) / 2;
+  // Bản chép nhanh có thể có câu vắt qua mép quãng này. Tách ra để phần nằm ngoài vẫn còn chữ.
+  for (const edge of [fromMs, toMs]) {
+    for (const segment of segmentsOf(ed.doc, recordingId)) {
+      const parts = segment.fine ? [] : splitAt(segment, edge);
+      if (parts.length < 2) continue;
+      const [main, rest] = parts[0]!.text.length >= parts[1]!.text.length ? parts : parts.toReversed();
+      const { recordingId: owner, topicId, review, written } = segment;
+      ed.set('segment', segment.id, main!);
+      ed.create('segment', { ...rest!, recordingId: owner, topicId, review, ...(written && { written }) });
+    }
+  }
   const old = segmentsOf(ed.doc, recordingId).filter((segment) => !segment.fine && middle(segment) >= fromMs && middle(segment) < toMs);
   const shared = (a: Pick<Segment, 'startMs' | 'endMs'>, b: Pick<Segment, 'startMs' | 'endMs'>) => Math.min(a.endMs, b.endMs) - Math.max(a.startMs, b.startMs);
   const pairs = said.flatMap((next, index) => old.map((segment) => ({ index, segment, ms: shared(next, segment) }))).filter(({ ms }) => ms > 0);

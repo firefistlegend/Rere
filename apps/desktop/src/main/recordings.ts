@@ -2,16 +2,17 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import type { Change, Clock, Recording } from '@rere/core';
-import { addRecording, addSegment, Editor, get, list, segmentsOf, tidySpeech } from '@rere/core';
+import { addRecording, addSegment, Editor, get, list, segmentsOf, tidySpeech, tidyWritten } from '@rere/core';
 import type { UtilityProcess } from 'electron';
 import { utilityProcess } from 'electron';
 import type { NewRecording, RecordStatus } from '../shared/api.ts';
 import type { FromAsr, ToAsr } from './asr-worker.ts';
+import type { SpeechModel } from './ears.ts';
 import type { FileStore } from './files.ts';
 import type { Store } from './store.ts';
 import { bytesToMs, wavBytes, WavWriter } from './wav.ts';
 
-/** Bộ chép lời chiếm khoảng 600 MB RAM, nên hết việc một lúc thì tắt. */
+/** Bộ chép lời chiếm vài trăm MB RAM, nên hết việc một lúc thì tắt. */
 const IDLE_MS = 60_000;
 const DEAD = 'Bộ chép lời dừng đột ngột nhiều lần. Âm thanh vẫn được ghi và lưu đủ; mở lại app để chép lời tiếp.';
 
@@ -25,6 +26,8 @@ export class Recordings {
   private engine: RecordStatus['engine'] = 'off';
   private message: string | null = null;
   private crashes = 0;
+  /** TinyASR không chạy được trên máy này: lý do. Từ đó tới khi tắt app thì chép bằng VietASR. */
+  private refused: string | null = null;
   private idle: NodeJS.Timeout | null = null;
   private published = 0;
 
@@ -33,7 +36,8 @@ export class Recordings {
       store: Store;
       clock: Clock;
       files: FileStore;
-      modelDir: string;
+      /** Nơi đặt từng bộ chép lời đi kèm app. */
+      modelDirs: Record<SpeechModel, string>;
       workerPath: string;
       save: (changes: Change[]) => void;
       publish: (status: RecordStatus) => void;
@@ -53,8 +57,25 @@ export class Recordings {
       live: live ? { id: live[0], meetingId: live[1].meetingId } : null,
       engine: this.engine,
       message: this.message,
+      model: this.model,
+      refused: this.refused,
       heardMs: Object.fromEntries(this.heardMs),
     };
+  }
+
+  private get model(): SpeechModel {
+    return this.refused === null && this.options.store.setting('chep-nhanh') !== 'vietasr' ? 'tinyasr' : 'vietasr';
+  }
+
+  /** Đổi bộ chép lời. Bản ghi đang chép dở thì chép tiếp bằng bộ mới, từ sau câu cuối đã có. */
+  use(model: SpeechModel): void {
+    this.options.store.setSetting('chep-nhanh', model);
+    this.refused = null;
+    this.crashes = 0;
+    this.message = null;
+    this.stopWorker();
+    if (this.jobs.size > 0) this.load();
+    else this.publish();
   }
 
   /** Bản ghi còn dở vì app tắt giữa chừng được khép lại, rồi chép lời nốt. */
@@ -183,9 +204,9 @@ export class Recordings {
       this.stopWorker();
       this.crashes += 1;
       if (this.crashes <= 2) this.load();
-      else this.fail(DEAD);
+      else this.giveUp('tiến trình dừng đột ngột nhiều lần', DEAD);
     });
-    this.post({ type: 'load', dir: this.options.modelDir });
+    this.post({ type: 'load', model: this.model, dir: this.options.modelDirs[this.model] });
     this.publish();
   }
 
@@ -196,14 +217,16 @@ export class Recordings {
       this.publish();
     } else if (message.type === 'failed') {
       this.stopWorker();
-      this.fail(`Máy này không chạy được bộ chép lời: ${message.message}. Âm thanh vẫn được ghi và lưu đủ.`);
+      this.giveUp(message.message, `Máy này không chạy được bộ chép lời: ${message.message}. Âm thanh vẫn được ghi và lưu đủ.`);
     } else if (message.type === 'segment') {
       const job = this.jobs.get(message.id);
       if (!job) return;
       this.edit(job.meetingId, (ed) => {
         if (!get(ed.doc, 'recording', message.id)) return;
-        const text = tidySpeech(message.text, list(ed.doc, 'person'));
-        addSegment(ed, { recordingId: message.id, startMs: message.startMs, endMs: message.endMs, text });
+        // TinyASR đã tự viết hoa và chấm câu; VietASR thì chưa.
+        const written = this.model === 'tinyasr';
+        const text = written ? tidyWritten(message.text) : tidySpeech(message.text, list(ed.doc, 'person'));
+        addSegment(ed, { recordingId: message.id, startMs: message.startMs, endMs: message.endMs, text, ...(written && { written }) });
       });
     } else {
       const job = this.jobs.get(message.id);
@@ -225,6 +248,14 @@ export class Recordings {
     if (this.jobs.size > 0) return;
     this.stopWorker();
     this.publish();
+  }
+
+  /** Bộ đang thử mà hỏng thì chuyển sang bộ cũ, để cuộc họp vẫn có lời thoại. Bộ cũ cũng hỏng thì mới chịu. */
+  private giveUp(reason: string, message: string): void {
+    if (this.model === 'vietasr') return this.fail(message);
+    this.refused = reason;
+    this.crashes = 0;
+    this.load();
   }
 
   private fail(message: string): void {

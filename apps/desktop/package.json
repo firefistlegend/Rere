@@ -10,14 +10,15 @@
   "repository": "github:firefistlegend/Rere",
   "scripts": {
     "chep-loi": "node --import tsx scripts/chep-loi.ts",
-    "dev": "npm run chep-loi && electron-vite dev",
+    "tinyasr": "node --import tsx scripts/tinyasr.ts",
+    "dev": "npm run chep-loi && npm run tinyasr && electron-vite dev",
     "build": "electron-vite build",
     "test:app": "node --import tsx test/app/run.ts",
     "test:ghi-am": "node --import tsx test/app/ghi-am.ts",
     "test:tieng-may": "node --import tsx test/app/tieng-may.ts",
     "test:chep-ky": "node --import tsx test/app/chep-ky.ts",
     "test:ai": "node --import tsx test/app/ai.ts",
-    "dist": "npm run chep-loi && electron-vite build && electron-builder --publish never"
+    "dist": "npm run chep-loi && npm run tinyasr && electron-vite build && electron-builder --publish never"
   },
   "dependencies": {
     "better-sqlite3-multiple-ciphers": "13.2.0",

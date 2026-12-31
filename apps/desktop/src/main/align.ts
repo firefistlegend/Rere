@@ -1,4 +1,4 @@
-import { fold, upperFirst } from '@rere/core';
+import { fold, splitAt, upperFirst } from '@rere/core';
 import type { Heard } from './cohere.ts';
 import type { Said } from './cut.ts';
 
@@ -43,6 +43,13 @@ export function settle({ text, sure }: Heard, quick: readonly Pick<Said, 'text'>
     [from, heardFrom] = [to + 1, heardTo + 1];
   }
   return out.join(' ');
+}
+
+/** Phần của bản chép nhanh nằm trong một quãng. Câu vắt qua mép thì chỉ lấy những chữ ở trong. */
+export function within(quick: readonly Said[], fromMs: number, toMs: number): Said[] {
+  return quick
+    .flatMap((said) => splitAt(said, fromMs).flatMap((part) => splitAt(part, toMs)))
+    .filter(({ startMs, endMs }) => (startMs + endMs) / 2 >= fromMs && (startMs + endMs) / 2 < toMs);
 }
 
 /**
@@ -131,7 +138,8 @@ function match(a: readonly string[], b: readonly string[], price = (x: string, y
   return pairs;
 }
 
-function sentencesOf(words: readonly string[], pauses: readonly (number | null)[]): [from: number, to: number][] {
+/** Chia chữ thành câu theo dấu câu. `pauses` là quãng nghỉ trước mỗi chữ, nếu có; nghỉ từ `cutMs` trở lên thì tách dù không có dấu câu. */
+export function sentencesOf(words: readonly string[], pauses: readonly (number | null)[], cutMs = PAUSE_MS): [from: number, to: number][] {
   const out: [number, number][] = [];
   let from = 0;
   words.forEach((word, index) => {
@@ -145,7 +153,7 @@ function sentencesOf(words: readonly string[], pauses: readonly (number | null)[
     const cuts = [start];
     for (let index = start + TINY; index <= end - TINY; index += 1) {
       const pause = pauses[index] ?? null;
-      if (pause !== null && index - cuts.at(-1)! >= TINY && (pause >= PAUSE_MS || end - start > LONG)) cuts.push(index);
+      if (pause !== null && index - cuts.at(-1)! >= TINY && (pause >= cutMs || end - start > LONG)) cuts.push(index);
     }
     return cuts.map((cut, index): [number, number] => [cut, cuts[index + 1] ?? end]);
   });

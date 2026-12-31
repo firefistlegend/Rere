@@ -12,6 +12,9 @@ App gồm hoặc có thể tải các thành phần sau. Tất cả đều cho p
 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Chạy bộ chép lời trên máy | Apache 2.0 |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Đi kèm sherpa-onnx, và chạy lượt chép kỹ | MIT |
 | [VietASR Zipformer](https://github.com/zzasdf/VietASR), bản int8 của [k2-fsa](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | Model chép lời tiếng Việt, đi kèm app | Apache 2.0 |
+| [TinyASR](https://github.com/dkaraush/tinyasr), bản `c2e03f2` | Chép lời trong lúc họp (đang thử): thư viện và model tiếng Việt, đi kèm app. Mức lọc tiếng nói trong file model đã được đổi, xem `apps/desktop/scripts/tzf.ts`. Model được huấn luyện chủ yếu trên [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0) | Apache 2.0 |
+| [Silero VAD](https://github.com/snakers4/silero-vad) | Phân biệt tiếng nói với tiếng ồn cho TinyASR, đi kèm app | MIT |
+| [napi-rs](https://github.com/napi-rs/napi-rs) | Nối TinyASR với app | MIT |
 | [Mediabunny](https://github.com/Vanilagy/mediabunny) | Đọc file ghi âm m4a, mp3, wav… | MPL 2.0, dùng nguyên bản; mã nguồn ở link bên trái |
 | [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) | Phông chữ | SIL OFL 1.1 |
 
